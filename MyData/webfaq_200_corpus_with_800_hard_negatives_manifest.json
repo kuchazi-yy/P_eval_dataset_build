@@ -1,0 +1,15 @@
+{
+  "full_corpus": "PaDaS/corpus.jsonl",
+  "gold_corpus": "MyData/webfaq_200_corpus_subset.jsonl",
+  "dataset": "MyData/webfaq_200_test.jsonl",
+  "output": "MyData/webfaq_200_corpus_with_800_hard_negatives.jsonl",
+  "mode": "hard",
+  "seed": 42,
+  "gold_docs": 200,
+  "negative_docs": 800,
+  "hard_negative_docs": 800,
+  "random_fill_docs": 0,
+  "total_docs": 1000,
+  "negative_count_requested": 800,
+  "candidate_pool_size": 20000
+}

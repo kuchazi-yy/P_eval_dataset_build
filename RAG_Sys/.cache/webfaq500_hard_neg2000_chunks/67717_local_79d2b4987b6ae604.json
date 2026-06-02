@@ -1,0 +1,12 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "您可以使用標準 DescribeDBInstances API 傳回已部署的所有資料庫執行個體清單 (包括僅供讀取複本)，或者直接按一下 Amazon RDS 主控台的 \"DB Instances (資料庫執行個體)\" 標籤查看。Amazon RDS 允許您查看僅供讀取複本落後於來源資料庫執行個體的時間距離。僅供讀取複本落後於主副本的秒數會做為 Amazon CloudWatch 指標 (\"Replica Lag\") 發佈，並可透過 AWS 管理主控台或 Amazon CloudWatch API 取得。如果是 Amazon RDS for MySQL，此資訊的來源與針對僅供讀取複本發出標準 \"Show Replica Status\" MySQL 命令所顯示的相同。如果是 Amazon RDS for PostgreSQL，您可以使用來源資料庫執行個體上的 pg_stat_replication 檢視以探索複寫指標。Amazon RDS 會監控僅供讀取複本的複寫狀態，並在因為任何原因停止複寫 (例如，在與主資料庫執行個體所做更新衝突的副本上執行 DML 查詢，可能會導致複寫錯誤) 時，將 AWS 管理主控台中 Replication State (複寫狀態) 欄位更新為 \"Error\" (錯誤)。您可以檢視 Replication Error 欄位以查看 MySQL 引擎產生的錯誤相關詳細資訊，然後進行適當動作加以恢復。"
+  },
+  {
+    "chunk_index": 1,
+    "semantic_title": "local-rule",
+    "chunk_text": "您可以在 Amazon RDS for MySQL 或 Amazon RDS for PostgreSQL 的使用者指南疑難排解僅供讀取複本問題章節，進一步了解有關複寫問題的疑難排解。如果複寫錯誤已修復，Replication State 會變更為 Replicating。"
+  }
+]

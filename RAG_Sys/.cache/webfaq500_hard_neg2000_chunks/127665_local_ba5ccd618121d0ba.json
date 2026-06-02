@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "Amazon Translate 支援純文字輸入和語言旗標，可標示原文的語言和需要的目標語言。如果來源語言不明，Amazon Translate 會使用 Amazon Comprehend 在幕後識別來源語言，然後回報識別的語言以及翻譯成目標語言的翻譯。"
+  }
+]

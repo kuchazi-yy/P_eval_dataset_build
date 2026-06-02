@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "article h2:first-child{padding-top:28px;}article > div > p:first-child{padding-top:4px;} 比特币通过工作量证明(PoW)机制得到保护，这意味着数百万矿工能够共同努力保护该去中心化网络。每个矿工都会记录所有交易。强制交易是不可能的，因为想要进行强制交易，则必须控制51%的矿工。"
+  }
+]

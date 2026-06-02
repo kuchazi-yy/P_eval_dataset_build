@@ -1,0 +1,77 @@
+{
+  "stage": "P2-human-review-dashboard",
+  "summary": {
+    "reviewed_cases": 5,
+    "stale_cases": 4
+  },
+  "rows": [
+    {
+      "case_id": "seed-001-llm-1",
+      "review_status": "needs_manual_review",
+      "difficulty": "easy",
+      "question": "在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？",
+      "answer": "评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。",
+      "judge_status": "pass",
+      "mbe_bias": "balanced",
+      "mbe_score": 0.8,
+      "stale_status": "stale_candidate",
+      "stale_reasons": [
+        "easy_case_saturated"
+      ]
+    },
+    {
+      "case_id": "seed-002-llm-1",
+      "review_status": "approved",
+      "difficulty": "easy",
+      "question": "评测集生产线中种子用例、自动扩展和人工复核各自的主要作用是什么？",
+      "answer": "种子用例确保初始质量，自动扩展提高生产效率和覆盖率，人工复核消除系统错误和模糊表述。",
+      "judge_status": "pass",
+      "mbe_bias": "balanced",
+      "mbe_score": 0.8,
+      "stale_status": "stale_candidate",
+      "stale_reasons": [
+        "easy_case_saturated"
+      ]
+    },
+    {
+      "case_id": "seed-003-llm-1",
+      "review_status": "approved",
+      "difficulty": "easy",
+      "question": "在项目开发中，版本更新文档的主要作用是什么？",
+      "answer": "版本更新文档用于记录代码变更、功能更新和技术调整，确保项目可追溯、可审计和可比较。",
+      "judge_status": "pass",
+      "mbe_bias": "balanced",
+      "mbe_score": 0.8,
+      "stale_status": "stale_candidate",
+      "stale_reasons": [
+        "easy_case_saturated"
+      ]
+    },
+    {
+      "case_id": "seed-004-llm-1",
+      "review_status": "approved",
+      "difficulty": "easy",
+      "question": "在数据质量检查中，为什么需要确保每个样本的 case_id 是唯一的？",
+      "answer": "case_id 作为样本的唯一标识符，用于追踪样本变更、版本对比和人工审核，重复的 case_id 会导致数据覆盖、统计不准确和溯源困难。",
+      "judge_status": "pass",
+      "mbe_bias": "balanced",
+      "mbe_score": 0.8,
+      "stale_status": "stale_candidate",
+      "stale_reasons": [
+        "easy_case_saturated"
+      ]
+    },
+    {
+      "case_id": "seed-005-llm-1",
+      "review_status": "approved",
+      "difficulty": "medium",
+      "question": "在去重处理中，为什么要先移除问题模板前缀再生成指纹？",
+      "answer": "移除模板前缀可以消除形式差异，确保语义相同的问题能被正确识别为重复项。",
+      "judge_status": "pass",
+      "mbe_bias": "balanced",
+      "mbe_score": 0.8,
+      "stale_status": "active",
+      "stale_reasons": []
+    }
+  ]
+}

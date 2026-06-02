@@ -1,0 +1,78 @@
+{
+  "stage": "P1-two-model-agent-eval",
+  "summary": {
+    "models": 2,
+    "model_indexes": [
+      2,
+      3
+    ],
+    "cases": 2,
+    "dry_run": false
+  },
+  "models": [
+    {
+      "model": "Qwen/Qwen3-32B",
+      "api_type": "chat_completions",
+      "dry_run": false,
+      "cases": 2,
+      "passed": 0,
+      "accuracy": 0.0,
+      "avg_score": 0.624,
+      "errors": 0,
+      "case_results": [
+        {
+          "case_id": "seed-002-llm-1",
+          "question": "评测集生产线中种子用例、自动扩展和人工复核各自的主要作用是什么？",
+          "expected_answer": "种子用例确保初始质量，自动扩展提高生产效率和覆盖率，人工复核消除系统错误和模糊表述。",
+          "predicted_answer": "种子用例：通过专家评审确保基础质量；自动扩展：利用算法快速生成更多用例；人工复核：验证扩展用例质量并修正错误。",
+          "score": 0.5128,
+          "passed": false,
+          "source": "llm",
+          "error": ""
+        },
+        {
+          "case_id": "seed-003-llm-1",
+          "question": "在项目开发中，版本更新文档的主要作用是什么？",
+          "expected_answer": "版本更新文档用于记录代码变更、功能更新和技术调整，确保项目可追溯、可审计和可比较。",
+          "predicted_answer": "版本更新文档的主要作用是记录项目每次代码修改、功能更新与技术逻辑调整，便于追踪变更历史、维护版本一致性及后续开发参考。",
+          "score": 0.7353,
+          "passed": false,
+          "source": "llm",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "model": "ep-20260526173832-2vrr2",
+      "api_type": "responses",
+      "dry_run": false,
+      "cases": 2,
+      "passed": 0,
+      "accuracy": 0.0,
+      "avg_score": 0.4001,
+      "errors": 0,
+      "case_results": [
+        {
+          "case_id": "seed-002-llm-1",
+          "question": "评测集生产线中种子用例、自动扩展和人工复核各自的主要作用是什么？",
+          "expected_answer": "种子用例确保初始质量，自动扩展提高生产效率和覆盖率，人工复核消除系统错误和模糊表述。",
+          "predicted_answer": "现有给定证据未明确说明种子用例、自动扩展和人工复核各自的主要作用",
+          "score": 0.359,
+          "passed": false,
+          "source": "llm",
+          "error": ""
+        },
+        {
+          "case_id": "seed-003-llm-1",
+          "question": "在项目开发中，版本更新文档的主要作用是什么？",
+          "expected_answer": "版本更新文档用于记录代码变更、功能更新和技术调整，确保项目可追溯、可审计和可比较。",
+          "predicted_answer": "记录项目每次代码修改、功能更新与技术逻辑调整",
+          "score": 0.4412,
+          "passed": false,
+          "source": "llm",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

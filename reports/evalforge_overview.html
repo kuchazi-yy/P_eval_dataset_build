@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>EvalForge 总览报告</title>
+  <style>
+    body { font-family: Arial, "Microsoft YaHei", sans-serif; margin: 32px; color: #172033; }
+    h1 { margin-bottom: 6px; }
+    table { border-collapse: collapse; width: 100%; margin: 18px 0 28px; }
+    th, td { border: 1px solid #d8e0ea; padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { background: #eef5ff; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>EvalForge 半自动化评测集生产线总览</h1>
+  <p>汇总 full-build、RAG benchmark、Judge 横评、MBE、stale、Badcase、CI 和数据库复检结果。</p>
+  <h2>核心指标</h2>
+  <table><thead><tr><th>指标</th><th>值</th></tr></thead><tbody><tr><td>seed_cases</td><td>36</td></tr>
+<tr><td>filtered_cases</td><td>5</td></tr>
+<tr><td>feedback_candidates</td><td>75</td></tr>
+<tr><td>feedback_seed_cases</td><td>75</td></tr>
+<tr><td>full_build_success</td><td>True</td></tr>
+<tr><td>full_build_steps</td><td>21</td></tr></tbody></table>
+  <h2>子报告摘要</h2>
+  <table><thead><tr><th>报告</th><th>summary</th></tr></thead><tbody><tr><td>full_build</td><td>{}</td></tr>
+<tr><td>completion</td><td>{&quot;items&quot;: 11, &quot;done&quot;: 11, &quot;pending&quot;: 0, &quot;completion_rate&quot;: 1.0}</td></tr>
+<tr><td>cross_judge</td><td>{&quot;input_cases&quot;: 5, &quot;judged_cases&quot;: 5, &quot;status_counts&quot;: {&quot;pass&quot;: 5}, &quot;source_counts&quot;: {&quot;rule-fallback&quot;: 15}, &quot;dispute_cases&quot;: 0, &quot;dispute_rate&quot;: 0.0}</td></tr>
+<tr><td>mbe</td><td>{&quot;total_cases&quot;: 5, &quot;bias_counts&quot;: {&quot;balanced&quot;: 5}, &quot;overestimate_rate&quot;: 0.0, &quot;underestimate_rate&quot;: 0.0, &quot;review_rate&quot;: 0.0}</td></tr>
+<tr><td>stale</td><td>{&quot;total_cases&quot;: 5, &quot;stale_cases&quot;: 4, &quot;active_cases&quot;: 1, &quot;replacement_candidates&quot;: 4}</td></tr>
+<tr><td>feedback</td><td>{&quot;feedback_candidates&quot;: 75, &quot;type_counts&quot;: {&quot;rag_rank_drop&quot;: 20, &quot;rag_recall_miss&quot;: 51, &quot;stale_case&quot;: 4}}</td></tr>
+<tr><td>model_agent_eval</td><td>{&quot;models&quot;: 2, &quot;model_indexes&quot;: [2, 3], &quot;cases&quot;: 2, &quot;dry_run&quot;: false}</td></tr>
+<tr><td>db_verify</td><td>{&quot;checks&quot;: 6, &quot;passed&quot;: 6, &quot;failed&quot;: 0, &quot;pass_rate&quot;: 1.0}</td></tr>
+<tr><td>ci</td><td>{&quot;steps&quot;: 5, &quot;passed&quot;: 5, &quot;failed&quot;: 0, &quot;success&quot;: true}</td></tr>
+<tr><td>release_diff</td><td>{&quot;old_version&quot;: &quot;v1.0&quot;, &quot;new_version&quot;: &quot;v1.1&quot;, &quot;added&quot;: 0, &quot;removed&quot;: 0, &quot;changed&quot;: 0, &quot;stale_replacements&quot;: 4}</td></tr></tbody></table>
+  <h2>关键产物</h2>
+  <table><thead><tr><th>产物</th><th>路径</th></tr></thead><tbody><tr><td>full_build</td><td><code>reports/full_build_report.json</code></td></tr>
+<tr><td>completion</td><td><code>reports/p0_p1_completion_report.json</code></td></tr>
+<tr><td>cross_judge</td><td><code>reports/cross_judge_report.json</code></td></tr>
+<tr><td>mbe</td><td><code>reports/mbe_report.json</code></td></tr>
+<tr><td>stale</td><td><code>reports/stale_report.json</code></td></tr>
+<tr><td>feedback</td><td><code>reports/feedback_report.json</code></td></tr>
+<tr><td>model_agent_eval</td><td><code>reports/model_agent_eval.json</code></td></tr>
+<tr><td>review_dashboard</td><td><code>reports/review_dashboard.html</code></td></tr>
+<tr><td>release_diff</td><td><code>reports/release_diff_report.html</code></td></tr></tbody></table>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "萬用字元憑證可保護單個網域名稱和多達250個子網域名稱。現在，每個DigiCert憑證都可以透過添加SAN作為萬用字元來購買，因此您可以輕鬆管理多個子網域名稱並實現節省。以下是一個示例： 主網域名稱：www.example.com 主體別名（SAN）：mail.example.com、blog.example.com、it.example.com、portal.example.com、hr.example.com、login.example.com、shop.example.com"
+  }
+]

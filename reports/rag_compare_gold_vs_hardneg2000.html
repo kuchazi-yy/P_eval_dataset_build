@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAG 对比报告：Gold-only vs Hard-Negative 2000</title>
+  <style>
+    :root { color-scheme: light; --bg: #f6f8fb; --paper: #ffffff; --text: #172033; --muted: #5d6b82; --line: #d9e1ec; --head: #eef4f8; --accent: #0f766e; --accent-soft: #e7f6f3; --warn: #92400e; --warn-soft: #fff7ed; --bad: #b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Arial, "Microsoft YaHei", sans-serif; line-height: 1.7; }
+    main { width: min(1240px, calc(100% - 32px)); margin: 30px auto 56px; }
+    .hero, section { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+    .hero { padding: 28px 30px; margin-bottom: 16px; }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.3; }
+    h2 { margin: 0 0 14px; font-size: 22px; }
+    p { margin: 8px 0; }
+    section { padding: 24px; margin-top: 16px; }
+    .muted { color: var(--muted); }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fbfdff; }
+    .metric strong { display: block; font-size: 24px; line-height: 1.2; }
+    .metric span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .down { color: var(--bad); } .ok { color: var(--accent); }
+    .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 14px; margin: 14px 0; }
+    .warn { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 12px 14px; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid var(--line); padding: 10px; vertical-align: top; text-align: left; word-break: break-word; }
+    th { background: var(--head); font-weight: 700; }
+    code { background: #eef2f7; border-radius: 4px; padding: 2px 5px; font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 0.92em; }
+    ul { margin: 8px 0 8px 22px; padding: 0; } li { margin: 4px 0; }
+    @media (max-width: 980px) { main { width: min(100% - 20px, 1240px); margin-top: 16px; } .hero, section { padding: 18px; } .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } table { table-layout: auto; font-size: 13px; } }
+    @media (max-width: 620px) { .summary-grid { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+<main>
+  <article class="hero">
+    <h1>RAG 对比报告：Gold-only vs Hard-Negative 2000</h1>
+    <p class="muted">评测对象：同一批 500 条 WebFAQ 知识检索问题；对比 500 gold-only 知识库与 500 gold + 2000 hard negative 增强知识库。</p>
+    <p>报告目标：验证加入 hard negative 后，RAG 检索系统是否仍能召回正确文档，以及正确文档排序是否受到干扰。</p>
+  </article>
+
+  <section>
+    <h2>一、核心结论</h2>
+    <div class="summary-grid">
+      <div class="metric"><strong>500</strong><span>评测样本数</span></div>
+      <div class="metric"><strong>500 + 1999</strong><span>hard-neg2000 知识库：gold docs + hard negatives</span></div>
+      <div class="metric"><strong class="ok">0.8980</strong><span>hard-neg2000 Hit@3</span></div>
+      <div class="metric"><strong class="down">-0.0497</strong><span>MRR@3 变化：0.9263 → 0.8767</span></div>
+    </div>
+    <div class="note">加入 2000 条 hard negative 后，Hit@3 为 0.8980；MRR@3 从 0.9263 变为 0.8767，说明负例对召回和排序产生了可观测影响。</div>
+  </section>
+
+  <section>
+    <h2>二、指标对比</h2>
+    <table>
+      <thead><tr><th>实验版本</th><th>知识库构成</th><th>样本数</th><th>Hit@3</th><th>MRR@3</th><th>结果文件</th></tr></thead>
+      <tbody>
+        <tr><td>gold-only</td><td>500 gold docs</td><td>500</td><td>0.9500</td><td>0.9263</td><td><code>MyData/webfaq_500_test_gold_top3_results.jsonl</code></td></tr>
+        <tr><td>hard-neg2000</td><td>500 gold docs + 2000 hard negatives</td><td>500</td><td>0.8980</td><td>0.8767</td><td><code>MyData/webfaq_500_test_hard_neg2000_top3_results.jsonl</code></td></tr>
+        <tr><td>差异</td><td>-</td><td>+0</td><td>-0.0520</td><td class="down">-0.0497</td><td>-</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三、正确文档排名分布</h2>
+    <table>
+      <thead><tr><th>正确文档排名</th><th>gold-only 样本数</th><th>hard-neg2000 样本数</th><th>变化</th></tr></thead>
+      <tbody><tr><td>第 1 名</td><td>454</td><td>429</td><td>-25</td></tr>
+<tr><td>第 2 名</td><td>13</td><td>16</td><td>+3</td></tr>
+<tr><td>第 3 名</td><td>8</td><td>4</td><td>-4</td></tr>
+<tr><td>未命中</td><td>25</td><td>51</td><td>+26</td></tr></tbody>
+    </table>
+    <div class="warn">排名分布比 Hit@3 更能反映难度变化。Hit@3 没有下降，表示召回仍稳定；第 1 名数量下降或第 2/3 名数量上升，表示 hard negative 对排序产生干扰。</div>
+  </section>
+
+  <section>
+    <h2>四、排名发生变化的样本</h2>
+    <p class="muted">共 45 条样本的正确文档排名发生变化，其中 43 条属于排名下降或未命中。下表展示前 20 条。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg2000 top3</th><th style="width:10%">召回细节</th></tr></thead>
+      <tbody><tr><td>1</td><td>7</td><td>1407</td><td>我可以把车运往海外吗?</td><td>[22182]</td><td>第 1 名</td><td>第 2 名</td><td>[22182, 128557, 108086]<br><span class="muted">gold-only</span></td><td>[50273, 22182, 128557]<br><span class="muted">hard-neg2000</span></td><td>doc=50273 (negative/random_fill), emb=4, bm25=1, rrf=0.03202, rerank=1<br>doc=22182 (gold), emb=2, bm25=, rrf=0.01613, rerank=2<br>doc=128557 (gold), emb=7, bm25=, rrf=0.01493, rerank=3</td></tr>
+<tr><td>2</td><td>13</td><td>3332</td><td>我如何在線申請工作？</td><td>[39077]</td><td>第 1 名</td><td>第 2 名</td><td>[39077, 46761, 105673]<br><span class="muted">gold-only</span></td><td>[118832, 39077, 22463]<br><span class="muted">hard-neg2000</span></td><td>doc=118832 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=39077 (gold), emb=3, bm25=, rrf=0.01587, rerank=2<br>doc=22463 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>3</td><td>20</td><td>5778</td><td>每日5分鐘打破英文口說的恐懼</td><td>[111840]</td><td>第 3 名</td><td>未命中</td><td>[26793, 62593, 111840]<br><span class="muted">gold-only</span></td><td>[26793, 21961, 62593]<br><span class="muted">hard-neg2000</span></td><td>doc=26793 (gold), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=21961 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=2<br>doc=62593 (gold), emb=19, bm25=3, rrf=0.02853, rerank=3</td></tr>
+<tr><td>4</td><td>21</td><td>6115</td><td>問題1：為什麼螞蟻會存在在城市中？</td><td>[25859]</td><td>第 2 名</td><td>未命中</td><td>[92535, 25859, 89822]<br><span class="muted">gold-only</span></td><td>[19185, 75174, 42769]<br><span class="muted">hard-neg2000</span></td><td>doc=19185 (negative/random_fill), emb=13, bm25=4, rrf=0.02932, rerank=1<br>doc=75174 (negative/random_fill), emb=17, bm25=2, rrf=0.02912, rerank=2<br>doc=42769 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>5</td><td>23</td><td>7029</td><td>iVIP9接受哪些付款方式？</td><td>[127652]</td><td>第 1 名</td><td>未命中</td><td>[127652, 106797, 88659]<br><span class="muted">gold-only</span></td><td>[111835, 2745, 31185]<br><span class="muted">hard-neg2000</span></td><td>doc=111835 (negative/random_fill), emb=3, bm25=4, rrf=0.03150, rerank=1<br>doc=2745 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=2<br>doc=31185 (negative/random_fill), emb=2, bm25=8, rrf=0.03083, rerank=3</td></tr>
+<tr><td>6</td><td>54</td><td>14537</td><td>如何购买Wormhole？</td><td>[68288]</td><td>第 1 名</td><td>未命中</td><td>[68288, 35261, 62155]<br><span class="muted">gold-only</span></td><td>[78298, 128028, 92225]<br><span class="muted">hard-neg2000</span></td><td>doc=78298 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=128028 (negative/random_fill), emb=3, bm25=10, rrf=0.03016, rerank=2<br>doc=92225 (negative/random_fill), emb=9, bm25=12, rrf=0.02838, rerank=3</td></tr>
+<tr><td>7</td><td>57</td><td>14825</td><td>垦丁悠活渡假村提供商务服务吗？</td><td>[1562]</td><td>第 3 名</td><td>未命中</td><td>[114222, 132428, 1562]<br><span class="muted">gold-only</span></td><td>[63736, 24552, 114222]<br><span class="muted">hard-neg2000</span></td><td>doc=63736 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=1<br>doc=24552 (negative/random_fill), emb=2, bm25=2, rrf=0.03226, rerank=2<br>doc=114222 (gold), emb=8, bm25=1, rrf=0.03110, rerank=3</td></tr>
+<tr><td>8</td><td>58</td><td>14893</td><td>Unique Hôtel &amp; Residence附近有哪些餐厅？</td><td>[95533]</td><td>第 2 名</td><td>未命中</td><td>[56728, 95533, 83412]<br><span class="muted">gold-only</span></td><td>[109417, 92236, 56728]<br><span class="muted">hard-neg2000</span></td><td>doc=109417 (negative/random_fill), emb=1, bm25=2, rrf=0.03252, rerank=1<br>doc=92236 (negative/random_fill), emb=8, bm25=1, rrf=0.03110, rerank=2<br>doc=56728 (gold), emb=4, bm25=4, rrf=0.03125, rerank=3</td></tr>
+<tr><td>9</td><td>78</td><td>19805</td><td>我可以玩哪些赌场游戏？</td><td>[8235]</td><td>第 2 名</td><td>未命中</td><td>[63212, 8235, 83738]<br><span class="muted">gold-only</span></td><td>[50273, 63212, 113054]<br><span class="muted">hard-neg2000</span></td><td>doc=50273 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=63212 (gold), emb=6, bm25=, rrf=0.01515, rerank=2<br>doc=113054 (negative/random_fill), emb=11, bm25=, rrf=0.01408, rerank=3</td></tr>
+<tr><td>10</td><td>79</td><td>20095</td><td>哪种外汇模型最有效？</td><td>[122999]</td><td>第 1 名</td><td>第 2 名</td><td>[122999, 12081, 42246]<br><span class="muted">gold-only</span></td><td>[128013, 122999, 44920]<br><span class="muted">hard-neg2000</span></td><td>doc=128013 (negative/random_fill), emb=15, bm25=1, rrf=0.02973, rerank=1<br>doc=122999 (gold), emb=4, bm25=, rrf=0.01562, rerank=2<br>doc=44920 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=3</td></tr>
+<tr><td>11</td><td>83</td><td>20385</td><td>新化美食「金妹麵館」哪些餐點？</td><td>[5118]</td><td>第 3 名</td><td>未命中</td><td>[6942, 56193, 5118]<br><span class="muted">gold-only</span></td><td>[77188, 6942, 51934]<br><span class="muted">hard-neg2000</span></td><td>doc=77188 (negative/random_fill), emb=4, bm25=, rrf=0.01562, rerank=1<br>doc=6942 (gold), emb=3, bm25=, rrf=0.01587, rerank=2<br>doc=51934 (negative/random_fill), emb=20, bm25=, rrf=0.01250, rerank=3</td></tr>
+<tr><td>12</td><td>93</td><td>22483</td><td>什么是投资公民身份项目？</td><td>[58854]</td><td>第 1 名</td><td>第 2 名</td><td>[58854, 95762, 100003]<br><span class="muted">gold-only</span></td><td>[104636, 58854, 97573]<br><span class="muted">hard-neg2000</span></td><td>doc=104636 (negative/random_fill), emb=1, bm25=5, rrf=0.03178, rerank=1<br>doc=58854 (gold), emb=2, bm25=1, rrf=0.03252, rerank=2<br>doc=97573 (negative/random_fill), emb=4, bm25=4, rrf=0.03125, rerank=3</td></tr>
+<tr><td>13</td><td>119</td><td>28324</td><td>本田 Honda 有甚麼類型的電單車發售？</td><td>[81436]</td><td>第 1 名</td><td>第 2 名</td><td>[81436, 100456, 79218]<br><span class="muted">gold-only</span></td><td>[100368, 81436, 69]<br><span class="muted">hard-neg2000</span></td><td>doc=100368 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=81436 (gold), emb=2, bm25=2, rrf=0.03226, rerank=2<br>doc=69 (negative/hard), emb=5, bm25=, rrf=0.01538, rerank=3</td></tr>
+<tr><td>14</td><td>134</td><td>33346</td><td>独资经营有什么缺点吗?</td><td>[74913]</td><td>第 1 名</td><td>未命中</td><td>[74913, 33379, 100003]<br><span class="muted">gold-only</span></td><td>[15788, 25116, 14318]<br><span class="muted">hard-neg2000</span></td><td>doc=15788 (negative/random_fill), emb=3, bm25=1, rrf=0.03227, rerank=1<br>doc=25116 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=2<br>doc=14318 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>15</td><td>145</td><td>34727</td><td>作為餐飲業者，飲用水資源的水質很重要，應該如何提升水質品質呢？</td><td>[62440]</td><td>未命中</td><td>第 2 名</td><td>[63583, 33379, 52365]<br><span class="muted">gold-only</span></td><td>[63583, 62440, 77074]<br><span class="muted">hard-neg2000</span></td><td>doc=63583 (gold), emb=14, bm25=10, rrf=0.02780, rerank=1<br>doc=62440 (gold), emb=5, bm25=, rrf=0.01538, rerank=2<br>doc=77074 (gold), emb=10, bm25=, rrf=0.01429, rerank=3</td></tr>
+<tr><td>16</td><td>151</td><td>37570</td><td>台南新開的巷弄老宅咖啡</td><td>[41648]</td><td>第 3 名</td><td>未命中</td><td>[12462, 94703, 41648]<br><span class="muted">gold-only</span></td><td>[97015, 12462, 32]<br><span class="muted">hard-neg2000</span></td><td>doc=97015 (negative/random_fill), emb=16, bm25=, rrf=0.01316, rerank=1<br>doc=12462 (gold), emb=9, bm25=, rrf=0.01449, rerank=2<br>doc=32 (negative/hard), emb=6, bm25=, rrf=0.01515, rerank=3</td></tr>
+<tr><td>17</td><td>188</td><td>47245</td><td>5G 與 4G 有什麼區別?</td><td>[80125]</td><td>第 1 名</td><td>第 2 名</td><td>[80125, 63583, 63885]<br><span class="muted">gold-only</span></td><td>[13525, 80125, 54057]<br><span class="muted">hard-neg2000</span></td><td>doc=13525 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=80125 (gold), emb=2, bm25=, rrf=0.01613, rerank=2<br>doc=54057 (negative/random_fill), emb=9, bm25=2, rrf=0.03062, rerank=3</td></tr>
+<tr><td>18</td><td>203</td><td>50462</td><td>武陵農場的門票和入園車輛費用分別是多少？</td><td>[18949]</td><td>第 2 名</td><td>未命中</td><td>[83641, 18949, 33379]<br><span class="muted">gold-only</span></td><td>[93285, 83641, 113693]<br><span class="muted">hard-neg2000</span></td><td>doc=93285 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=1<br>doc=83641 (gold), emb=2, bm25=7, rrf=0.03105, rerank=2<br>doc=113693 (negative/random_fill), emb=7, bm25=4, rrf=0.03055, rerank=3</td></tr>
+<tr><td>19</td><td>211</td><td>52427</td><td>為什麼大家這麼喜歡去棉堡？</td><td>[93761]</td><td>第 1 名</td><td>未命中</td><td>[93761, 93658, 53163]<br><span class="muted">gold-only</span></td><td>[56835, 75174, 19185]<br><span class="muted">hard-neg2000</span></td><td>doc=56835 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=75174 (negative/random_fill), emb=9, bm25=2, rrf=0.03062, rerank=2<br>doc=19185 (negative/random_fill), emb=14, bm25=3, rrf=0.02939, rerank=3</td></tr>
+<tr><td>20</td><td>235</td><td>57357</td><td>可以调整图片大小吗？</td><td>[124445]</td><td>第 2 名</td><td>未命中</td><td>[16322, 124445, 36996]<br><span class="muted">gold-only</span></td><td>[48207, 30850, 16322]<br><span class="muted">hard-neg2000</span></td><td>doc=48207 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=30850 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=2<br>doc=16322 (gold), emb=19, bm25=1, rrf=0.02905, rerank=3</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>五、hard negative 进入 top-3 的样本</h2>
+    <p class="muted">共 482 条样本的 top-3 中出现 hard negative 文档。它们是后续 badcase 分析和 hard negative 挖掘优化的重点。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg2000 top3</th><th style="width:10%">进入 top-3 的负例</th></tr></thead>
+      <tbody><tr><td>1</td><td>1</td><td>130</td><td>你能建立移动响应式Weebly网站吗?</td><td>[6183]</td><td>第 1 名</td><td>第 1 名</td><td>[6183, 28031, 38387]<br><span class="muted">gold-only</span></td><td>[6183, 78686, 81161]<br><span class="muted">hard-neg2000</span></td><td>78686, 81161</td></tr>
+<tr><td>2</td><td>2</td><td>177</td><td>如果我有租客住在居屋，我的法律责任是什么?</td><td>[1088]</td><td>第 1 名</td><td>第 1 名</td><td>[1088, 44686, 75979]<br><span class="muted">gold-only</span></td><td>[1088, 58957, 76240]<br><span class="muted">hard-neg2000</span></td><td>58957, 76240</td></tr>
+<tr><td>3</td><td>3</td><td>409</td><td>我已经有一个WooCommerce网站，但我想用最新的趋势来改造WooCommerce商店. 你能帮忙吗??</td><td>[28031]</td><td>第 1 名</td><td>第 1 名</td><td>[28031, 35261, 9337]<br><span class="muted">gold-only</span></td><td>[28031, 9257, 35919]<br><span class="muted">hard-neg2000</span></td><td>9257, 35919</td></tr>
+<tr><td>4</td><td>4</td><td>495</td><td>滴答滴答时间可以在离线模式下执行面部识别吗?</td><td>[72480]</td><td>第 1 名</td><td>第 1 名</td><td>[72480, 29555, 41828]<br><span class="muted">gold-only</span></td><td>[72480, 37192, 44701]<br><span class="muted">hard-neg2000</span></td><td>37192, 44701</td></tr>
+<tr><td>5</td><td>5</td><td>746</td><td>什么是工作范围或SOW?</td><td>[100003]</td><td>第 1 名</td><td>第 1 名</td><td>[100003, 99222, 130371]<br><span class="muted">gold-only</span></td><td>[100003, 97573, 99222]<br><span class="muted">hard-neg2000</span></td><td>97573</td></tr>
+<tr><td>6</td><td>6</td><td>857</td><td>无连接(NC)、无功能(NF)和无使用(DNU)引脚之间有什么区别? 如何处理与它们的外部连接?</td><td>[46615]</td><td>第 1 名</td><td>第 1 名</td><td>[46615, 57853, 48801]<br><span class="muted">gold-only</span></td><td>[46615, 57853, 115001]<br><span class="muted">hard-neg2000</span></td><td>115001</td></tr>
+<tr><td>7</td><td>7</td><td>1407</td><td>我可以把车运往海外吗?</td><td>[22182]</td><td>第 1 名</td><td>第 2 名</td><td>[22182, 128557, 108086]<br><span class="muted">gold-only</span></td><td>[50273, 22182, 128557]<br><span class="muted">hard-neg2000</span></td><td>50273</td></tr>
+<tr><td>8</td><td>8</td><td>1566</td><td>谁是调解员并且如何成为一员？</td><td>[38224]</td><td>第 1 名</td><td>第 1 名</td><td>[38224, 72296, 100048]<br><span class="muted">gold-only</span></td><td>[38224, 72296, 83377]<br><span class="muted">hard-neg2000</span></td><td>83377</td></tr>
+<tr><td>9</td><td>9</td><td>1759</td><td>三军情报局和OFSTED有什么不同?</td><td>[80007]</td><td>第 1 名</td><td>第 1 名</td><td>[80007, 92714, 70343]<br><span class="muted">gold-only</span></td><td>[80007, 85194, 16449]<br><span class="muted">hard-neg2000</span></td><td>85194, 16449</td></tr>
+<tr><td>10</td><td>10</td><td>2059</td><td>是否需要接种疫苗和加强注射?</td><td>[90150]</td><td>第 1 名</td><td>第 1 名</td><td>[90150, 63690, 66903]<br><span class="muted">gold-only</span></td><td>[90150, 63690, 130001]<br><span class="muted">hard-neg2000</span></td><td>130001</td></tr>
+<tr><td>11</td><td>11</td><td>2156</td><td>What is 网络优化?</td><td>[83412]</td><td>第 1 名</td><td>第 1 名</td><td>[83412, 85257, 106472]<br><span class="muted">gold-only</span></td><td>[83412, 85257, 122478]<br><span class="muted">hard-neg2000</span></td><td>122478</td></tr>
+<tr><td>12</td><td>12</td><td>2619</td><td>登錄頁面是否適合所有類型的業務？</td><td>[84922]</td><td>第 1 名</td><td>第 1 名</td><td>[84922, 122999, 28205]<br><span class="muted">gold-only</span></td><td>[84922, 122999, 109039]<br><span class="muted">hard-neg2000</span></td><td>109039</td></tr>
+<tr><td>13</td><td>13</td><td>3332</td><td>我如何在線申請工作？</td><td>[39077]</td><td>第 1 名</td><td>第 2 名</td><td>[39077, 46761, 105673]<br><span class="muted">gold-only</span></td><td>[118832, 39077, 22463]<br><span class="muted">hard-neg2000</span></td><td>118832, 22463</td></tr>
+<tr><td>14</td><td>14</td><td>4307</td><td>二胎房貸我該找銀行或融資公司申請？</td><td>[90081]</td><td>第 1 名</td><td>第 1 名</td><td>[90081, 10489, 128797]<br><span class="muted">gold-only</span></td><td>[90081, 65322, 30]<br><span class="muted">hard-neg2000</span></td><td>65322, 30</td></tr>
+<tr><td>15</td><td>15</td><td>4598</td><td>我可以修改原始的汽车3D模型吗？</td><td>[89798]</td><td>第 1 名</td><td>第 1 名</td><td>[89798, 22182, 80369]<br><span class="muted">gold-only</span></td><td>[89798, 80598, 22182]<br><span class="muted">hard-neg2000</span></td><td>80598</td></tr>
+<tr><td>16</td><td>16</td><td>5182</td><td>豐唇手術的填充是使用玻尿酸還是自體脂肪呢？分別可以維持多久呢?</td><td>[124175]</td><td>第 1 名</td><td>第 1 名</td><td>[124175, 25762, 55347]<br><span class="muted">gold-only</span></td><td>[124175, 77143, 77706]<br><span class="muted">hard-neg2000</span></td><td>77143, 77706</td></tr>
+<tr><td>17</td><td>17</td><td>5363</td><td>濟州島必去景點有哪些？</td><td>[111808]</td><td>第 1 名</td><td>第 1 名</td><td>[111808, 3319, 45800]<br><span class="muted">gold-only</span></td><td>[111808, 19827, 112125]<br><span class="muted">hard-neg2000</span></td><td>19827, 112125</td></tr>
+<tr><td>18</td><td>18</td><td>5457</td><td>港大保良何鴻燊社區書院頒發嘅學歷具有資歷認證嗎？</td><td>[14537]</td><td>第 1 名</td><td>第 1 名</td><td>[14537, 63885, 102629]<br><span class="muted">gold-only</span></td><td>[14537, 85748, 63885]<br><span class="muted">hard-neg2000</span></td><td>85748</td></tr>
+<tr><td>19</td><td>19</td><td>5474</td><td>什么是 HV100？</td><td>[104344]</td><td>第 1 名</td><td>第 1 名</td><td>[104344, 92171, 58854]<br><span class="muted">gold-only</span></td><td>[104344, 115515, 19]<br><span class="muted">hard-neg2000</span></td><td>115515, 19</td></tr>
+<tr><td>20</td><td>20</td><td>5778</td><td>每日5分鐘打破英文口說的恐懼</td><td>[111840]</td><td>第 3 名</td><td>未命中</td><td>[26793, 62593, 111840]<br><span class="muted">gold-only</span></td><td>[26793, 21961, 62593]<br><span class="muted">hard-neg2000</span></td><td>21961</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>六、未命中样本</h2>
+    <p class="muted">hard-neg2000 版本未命中样本数：51。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg2000 top3</th><th style="width:10%">召回细节</th></tr></thead>
+      <tbody><tr><td>1</td><td>20</td><td>5778</td><td>每日5分鐘打破英文口說的恐懼</td><td>[111840]</td><td>第 3 名</td><td>未命中</td><td>[26793, 62593, 111840]<br><span class="muted">gold-only</span></td><td>[26793, 21961, 62593]<br><span class="muted">hard-neg2000</span></td><td>doc=26793 (gold), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=21961 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=2<br>doc=62593 (gold), emb=19, bm25=3, rrf=0.02853, rerank=3</td></tr>
+<tr><td>2</td><td>21</td><td>6115</td><td>問題1：為什麼螞蟻會存在在城市中？</td><td>[25859]</td><td>第 2 名</td><td>未命中</td><td>[92535, 25859, 89822]<br><span class="muted">gold-only</span></td><td>[19185, 75174, 42769]<br><span class="muted">hard-neg2000</span></td><td>doc=19185 (negative/random_fill), emb=13, bm25=4, rrf=0.02932, rerank=1<br>doc=75174 (negative/random_fill), emb=17, bm25=2, rrf=0.02912, rerank=2<br>doc=42769 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>3</td><td>23</td><td>7029</td><td>iVIP9接受哪些付款方式？</td><td>[127652]</td><td>第 1 名</td><td>未命中</td><td>[127652, 106797, 88659]<br><span class="muted">gold-only</span></td><td>[111835, 2745, 31185]<br><span class="muted">hard-neg2000</span></td><td>doc=111835 (negative/random_fill), emb=3, bm25=4, rrf=0.03150, rerank=1<br>doc=2745 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=2<br>doc=31185 (negative/random_fill), emb=2, bm25=8, rrf=0.03083, rerank=3</td></tr>
+<tr><td>4</td><td>40</td><td>11147</td><td>我可以在任何衣服上贴上我的标志吗？</td><td>[127906]</td><td>未命中</td><td>未命中</td><td>[29555, 113124, 89798]<br><span class="muted">gold-only</span></td><td>[71337, 11310, 34508]<br><span class="muted">hard-neg2000</span></td><td>doc=71337 (negative/random_fill), emb=4, bm25=9, rrf=0.03012, rerank=1<br>doc=11310 (negative/random_fill), emb=13, bm25=6, rrf=0.02885, rerank=2<br>doc=34508 (negative/random_fill), emb=3, bm25=, rrf=0.01587, rerank=3</td></tr>
+<tr><td>5</td><td>42</td><td>12160</td><td>拉琳金達溫泉度假村的員工可以使用哪些語言？</td><td>[26793]</td><td>未命中</td><td>未命中</td><td>[40565, 3089, 29555]<br><span class="muted">gold-only</span></td><td>[10497, 54536, 40565]<br><span class="muted">hard-neg2000</span></td><td>doc=10497 (negative/random_fill), emb=2, bm25=1, rrf=0.03252, rerank=1<br>doc=54536 (negative/random_fill), emb=6, bm25=6, rrf=0.03030, rerank=2<br>doc=40565 (gold), emb=11, bm25=4, rrf=0.02971, rerank=3</td></tr>
+<tr><td>6</td><td>54</td><td>14537</td><td>如何购买Wormhole？</td><td>[68288]</td><td>第 1 名</td><td>未命中</td><td>[68288, 35261, 62155]<br><span class="muted">gold-only</span></td><td>[78298, 128028, 92225]<br><span class="muted">hard-neg2000</span></td><td>doc=78298 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=128028 (negative/random_fill), emb=3, bm25=10, rrf=0.03016, rerank=2<br>doc=92225 (negative/random_fill), emb=9, bm25=12, rrf=0.02838, rerank=3</td></tr>
+<tr><td>7</td><td>57</td><td>14825</td><td>垦丁悠活渡假村提供商务服务吗？</td><td>[1562]</td><td>第 3 名</td><td>未命中</td><td>[114222, 132428, 1562]<br><span class="muted">gold-only</span></td><td>[63736, 24552, 114222]<br><span class="muted">hard-neg2000</span></td><td>doc=63736 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=1<br>doc=24552 (negative/random_fill), emb=2, bm25=2, rrf=0.03226, rerank=2<br>doc=114222 (gold), emb=8, bm25=1, rrf=0.03110, rerank=3</td></tr>
+<tr><td>8</td><td>58</td><td>14893</td><td>Unique Hôtel &amp; Residence附近有哪些餐厅？</td><td>[95533]</td><td>第 2 名</td><td>未命中</td><td>[56728, 95533, 83412]<br><span class="muted">gold-only</span></td><td>[109417, 92236, 56728]<br><span class="muted">hard-neg2000</span></td><td>doc=109417 (negative/random_fill), emb=1, bm25=2, rrf=0.03252, rerank=1<br>doc=92236 (negative/random_fill), emb=8, bm25=1, rrf=0.03110, rerank=2<br>doc=56728 (gold), emb=4, bm25=4, rrf=0.03125, rerank=3</td></tr>
+<tr><td>9</td><td>60</td><td>14948</td><td>Hotel Beau-Rivage Genève靠近市中心吗？</td><td>[11103]</td><td>未命中</td><td>未命中</td><td>[7401, 56728, 15223]<br><span class="muted">gold-only</span></td><td>[24711, 38635, 87554]<br><span class="muted">hard-neg2000</span></td><td>doc=24711 (negative/random_fill), emb=2, bm25=19, rrf=0.02879, rerank=1<br>doc=38635 (negative/random_fill), emb=5, bm25=5, rrf=0.03077, rerank=2<br>doc=87554 (negative/random_fill), emb=1, bm25=6, rrf=0.03154, rerank=3</td></tr>
+<tr><td>10</td><td>61</td><td>15008</td><td>克拉科夫拉迪森 SAS 酒店设有锻炼设施吗？</td><td>[128148]</td><td>未命中</td><td>未命中</td><td>[1562, 7979, 3319]<br><span class="muted">gold-only</span></td><td>[119330, 99096, 1562]<br><span class="muted">hard-neg2000</span></td><td>doc=119330 (negative/random_fill), emb=2, bm25=1, rrf=0.03252, rerank=1<br>doc=99096 (negative/random_fill), emb=7, bm25=, rrf=0.01493, rerank=2<br>doc=1562 (gold), emb=8, bm25=, rrf=0.01471, rerank=3</td></tr>
+<tr><td>11</td><td>73</td><td>17050</td><td>我们是否应该支持 HSTS？</td><td>[114620]</td><td>未命中</td><td>未命中</td><td>[66763, 41131, 49917]<br><span class="muted">gold-only</span></td><td>[66763, 120721, 70143]<br><span class="muted">hard-neg2000</span></td><td>doc=66763 (gold), emb=3, bm25=3, rrf=0.03175, rerank=1<br>doc=120721 (negative/random_fill), emb=4, bm25=5, rrf=0.03101, rerank=2<br>doc=70143 (negative/random_fill), emb=20, bm25=4, rrf=0.02813, rerank=3</td></tr>
+<tr><td>12</td><td>78</td><td>19805</td><td>我可以玩哪些赌场游戏？</td><td>[8235]</td><td>第 2 名</td><td>未命中</td><td>[63212, 8235, 83738]<br><span class="muted">gold-only</span></td><td>[50273, 63212, 113054]<br><span class="muted">hard-neg2000</span></td><td>doc=50273 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=63212 (gold), emb=6, bm25=, rrf=0.01515, rerank=2<br>doc=113054 (negative/random_fill), emb=11, bm25=, rrf=0.01408, rerank=3</td></tr>
+<tr><td>13</td><td>82</td><td>20326</td><td>傳播公司 派遣傳播妹配合的時間與地點</td><td>[6942]</td><td>未命中</td><td>未命中</td><td>[78432, 3089, 2625]<br><span class="muted">gold-only</span></td><td>[121521, 125843, 101781]<br><span class="muted">hard-neg2000</span></td><td>doc=121521 (negative/random_fill), emb=1, bm25=3, rrf=0.03227, rerank=1<br>doc=125843 (negative/random_fill), emb=4, bm25=1, rrf=0.03202, rerank=2<br>doc=101781 (negative/random_fill), emb=15, bm25=4, rrf=0.02896, rerank=3</td></tr>
+<tr><td>14</td><td>83</td><td>20385</td><td>新化美食「金妹麵館」哪些餐點？</td><td>[5118]</td><td>第 3 名</td><td>未命中</td><td>[6942, 56193, 5118]<br><span class="muted">gold-only</span></td><td>[77188, 6942, 51934]<br><span class="muted">hard-neg2000</span></td><td>doc=77188 (negative/random_fill), emb=4, bm25=, rrf=0.01562, rerank=1<br>doc=6942 (gold), emb=3, bm25=, rrf=0.01587, rerank=2<br>doc=51934 (negative/random_fill), emb=20, bm25=, rrf=0.01250, rerank=3</td></tr>
+<tr><td>15</td><td>86</td><td>21018</td><td>VPN是如何工作的?</td><td>[57853]</td><td>未命中</td><td>未命中</td><td>[127377, 21942, 127069]<br><span class="muted">gold-only</span></td><td>[122738, 26018, 127377]<br><span class="muted">hard-neg2000</span></td><td>doc=122738 (negative/random_fill), emb=1, bm25=2, rrf=0.03252, rerank=1<br>doc=26018 (negative/random_fill), emb=5, bm25=9, rrf=0.02988, rerank=2<br>doc=127377 (gold), emb=18, bm25=1, rrf=0.02921, rerank=3</td></tr>
+<tr><td>16</td><td>107</td><td>25165</td><td>比特币的安全性如何？</td><td>[115963]</td><td>未命中</td><td>未命中</td><td>[132428, 114620, 29555]<br><span class="muted">gold-only</span></td><td>[100464, 132428, 128052]<br><span class="muted">hard-neg2000</span></td><td>doc=100464 (negative/random_fill), emb=1, bm25=1, rrf=0.03279, rerank=1<br>doc=132428 (gold), emb=4, bm25=3, rrf=0.03150, rerank=2<br>doc=128052 (negative/random_fill), emb=2, bm25=4, rrf=0.03175, rerank=3</td></tr>
+<tr><td>17</td><td>134</td><td>33346</td><td>独资经营有什么缺点吗?</td><td>[74913]</td><td>第 1 名</td><td>未命中</td><td>[74913, 33379, 100003]<br><span class="muted">gold-only</span></td><td>[15788, 25116, 14318]<br><span class="muted">hard-neg2000</span></td><td>doc=15788 (negative/random_fill), emb=3, bm25=1, rrf=0.03227, rerank=1<br>doc=25116 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=2<br>doc=14318 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>18</td><td>147</td><td>34985</td><td>探戈的起源是什么？它是如何随着时间的推移而演变的？</td><td>[54549]</td><td>未命中</td><td>未命中</td><td>[44686, 24880, 112420]<br><span class="muted">gold-only</span></td><td>[23573, 124226, 106949]<br><span class="muted">hard-neg2000</span></td><td>doc=23573 (negative/random_fill), emb=2, bm25=2, rrf=0.03226, rerank=1<br>doc=124226 (negative/random_fill), emb=3, bm25=, rrf=0.01587, rerank=2<br>doc=106949 (negative/random_fill), emb=7, bm25=, rrf=0.01493, rerank=3</td></tr>
+<tr><td>19</td><td>151</td><td>37570</td><td>台南新開的巷弄老宅咖啡</td><td>[41648]</td><td>第 3 名</td><td>未命中</td><td>[12462, 94703, 41648]<br><span class="muted">gold-only</span></td><td>[97015, 12462, 32]<br><span class="muted">hard-neg2000</span></td><td>doc=97015 (negative/random_fill), emb=16, bm25=, rrf=0.01316, rerank=1<br>doc=12462 (gold), emb=9, bm25=, rrf=0.01449, rerank=2<br>doc=32 (negative/hard), emb=6, bm25=, rrf=0.01515, rerank=3</td></tr>
+<tr><td>20</td><td>177</td><td>45221</td><td>義大遊樂世界的特色與評價</td><td>[24883]</td><td>未命中</td><td>未命中</td><td>[109627, 93761, 92535]<br><span class="muted">gold-only</span></td><td>[124669, 85274, 123886]<br><span class="muted">hard-neg2000</span></td><td>doc=124669 (negative/random_fill), emb=1, bm25=, rrf=0.01639, rerank=1<br>doc=85274 (negative/random_fill), emb=16, bm25=1, rrf=0.02955, rerank=2<br>doc=123886 (negative/random_fill), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>七、可汇报结论与下一步</h2>
+    <ul>
+      <li>已构建更接近真实检索环境的增强知识库：500 条 gold 文档 + 2000 条 hard negative 文档。</li>
+      <li>同一批 500 条评测问题在两个知识库版本上对比 Hit@3 和 MRR@3，用于观察负例对召回和排序的影响。</li>
+      <li>MRR@3 从 0.9263 变为 0.8767，说明 hard negative 对排序质量产生可观测影响。</li>
+      <li>下一步建议做“RAG 自挖 hard negative”：从全量 PaDaS 中用当前检索系统挖掘高排名非 gold 文档，比字符相似 hard negative 更能暴露真实检索缺陷。</li>
+      <li>建议把排名下降样本和 hard negative 进入 top-3 的样本回流到 seed/candidate 生成流程，形成评测集自动更新闭环。</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

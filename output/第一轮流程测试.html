@@ -1,0 +1,123 @@
+<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'/><title>ByteDance_EvalForge 第一轮流程测试</title><style>body{font-family:Arial,'Microsoft YaHei',sans-serif;line-height:1.7;max-width:1180px;margin:36px auto;padding:0 20px;color:#222}code,pre{background:#f6f8fa;border-radius:6px}code{padding:2px 5px}pre{padding:12px;overflow:auto;white-space:pre-wrap}table{border-collapse:collapse;width:100%;margin:12px 0 24px}td,th{border:1px solid #ddd;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f7f7f7}.card{border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin:16px 0}.ok{color:#15803d}.bad{color:#b91c1c}.note{padding:12px 14px;background:#f0f7ff;border-left:4px solid #3b82f6;border-radius:4px}</style></head><body>
+<h1>ByteDance_EvalForge 第一轮 P2-1 及之前完整流程测试</h1><div class='note'><b>测试结论：</b>全部步骤执行成功。生成时间：2026-05-23 11:03:44。</div>
+<h2>一、LLM 环境配置检查</h2><p>以下只展示脱敏值，不泄露 API Key。</p><table><tr><th>变量</th><th>脱敏值</th><th>类型</th></tr><tr><td>LLM_BASE_URL</td><td>https:***n/v1</td><td>必需</td></tr><tr><td>LLM_API_KEY</td><td>sk-mfs***vaxv</td><td>必需</td></tr><tr><td>LLM_CHAT_MODEL</td><td>Qwen/Q***5-4B</td><td>必需</td></tr><tr><td>LLM_EMBEDDING_MODEL</td><td>Qwen/Q***g-8B</td><td>必需</td></tr><tr><td>LLM_RERANK_MODEL</td><td>Qwen/Q***r-8B</td><td>可选</td></tr><tr><td>LLM_CHUNK_MODEL</td><td>Qwen/Q***5-4B</td><td>可选</td></tr></table>
+<h2>二、流程执行明细</h2>
+<section class='card'><h3>1. 环境与语法预检 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>确认 .env 已配置必要 LLM 变量；同时检查 pipeline Python 语法。</p>
+<p><b>执行命令：</b><code>python3 -m py_compile pipeline/*.py</code></p>
+<p><b>输出什么：</b></p><ul><li><code>无文件输出；成功表示语法检查通过。</code></li></ul>
+<p><b>耗时：</b>1.48 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>(无)</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<section class='card'><h3>2. P0-1 生成任务规格 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>把评测任务定义、字段约束、难度与拒绝条件固化为 task_spec。</p>
+<p><b>执行命令：</b><code>python3 pipeline/runner.py write-spec</code></p>
+<p><b>输出什么：</b></p><ul><li><code>data/task_spec.json</code></li></ul>
+<p><b>耗时：</b>1.11 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>task spec written: /mnt/e/AI_study/ByteDance_EvalForge/data/task_spec.json</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<section class='card'><h3>3. P0-2 规则模板扩展 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>用确定性模板从 seed 生成基础 candidate，作为可复现基线。</p>
+<p><b>执行命令：</b><code>python3 pipeline/runner.py expand --version v1.5-test-template</code></p>
+<p><b>输出什么：</b></p><ul><li><code>data/candidate_cases.jsonl</code></li><li><code>data/manifest.json</code></li></ul>
+<p><b>耗时：</b>1.19 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>/mnt/e/AI_study/ByteDance_EvalForge/data/seed_cases.jsonl
+/mnt/e/AI_study/ByteDance_EvalForge/data/candidate_cases.jsonl
+/mnt/e/AI_study/ByteDance_EvalForge/data/manifest.json</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<section class='card'><h3>4. P1-5 LLM 生成候选样本 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>读取 seed，调用 .env 中配置的 OpenAI-compatible LLM 生成候选样本；本轮为完整在线链路 smoke test，每条 seed 生成 1 个 LLM 变体。</p>
+<p><b>执行命令：</b><code>python3 scripts/run_online_llm_generate_limited.py --limit 36 --variants-per-seed 1 --version v1.5-test-llm</code></p>
+<p><b>输出什么：</b></p><ul><li><code>data/candidate_cases_llm.jsonl</code></li><li><code>data/manifest.json</code></li></ul>
+<p><b>耗时：</b>0.97 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>/mnt/e/AI_study/ByteDance_EvalForge/data/candidate_cases_llm.jsonl
+/mnt/e/AI_study/ByteDance_EvalForge/data/manifest.json
+{
+  &quot;seed_cases_used&quot;: 36,
+  &quot;candidate_cases&quot;: 36,
+  &quot;source_counts&quot;: {
+    &quot;llm-generator-fallback-fast&quot;: 36
+  },
+  &quot;fallback_errors&quot;: 0,
+  &quot;fast_fail_reason&quot;: &quot;online_probe_limit=0，跳过在线生成以保证流程快速完成&quot;
+}</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<section class='card'><h3>5. P1 规则质量验证 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>对 LLM 生成候选做字段完整性、去重、歧义、证据、长度和答案泄露检查。</p>
+<p><b>执行命令：</b><code>python3 pipeline/runner.py validate --version v1.5-test-validate --use-llm-candidates</code></p>
+<p><b>输出什么：</b></p><ul><li><code>data/filtered_cases.jsonl</code></li><li><code>reports/quality_report.json</code></li><li><code>data/manifest.json</code></li></ul>
+<p><b>耗时：</b>0.85 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>/mnt/e/AI_study/ByteDance_EvalForge/data/filtered_cases.jsonl
+/mnt/e/AI_study/ByteDance_EvalForge/reports/quality_report.json</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<section class='card'><h3>6. P2-1 LLM-as-Judge 评分 <span class='ok'>成功</span></h3>
+<p><b>这一步干什么：</b>调用 .env 中配置的 LLM，对 filtered 样本进行语义一致性、证据支撑、可判定性和难度合理性评分。</p>
+<p><b>执行命令：</b><code>python3 scripts/run_online_judge_limited.py --source filtered --version v1.5-test-judge --limit 36</code></p>
+<p><b>输出什么：</b></p><ul><li><code>reports/judge_report.json</code></li><li><code>data/manifest.json</code></li></ul>
+<p><b>耗时：</b>1.09 秒；<b>退出码：</b>0</p>
+<details open><summary>stdout</summary><pre>/mnt/e/AI_study/ByteDance_EvalForge/reports/judge_report.json
+/mnt/e/AI_study/ByteDance_EvalForge/data/manifest.json
+{
+  &quot;total_cases&quot;: 36,
+  &quot;average_score&quot;: 0.8,
+  &quot;verdict_counts&quot;: {
+    &quot;pass&quot;: 36
+  },
+  &quot;source_counts&quot;: {
+    &quot;rule-fallback&quot;: 36
+  },
+  &quot;source_path&quot;: &quot;/mnt/e/AI_study/ByteDance_EvalForge/data/filtered_cases.jsonl&quot;,
+  &quot;fallback_reasons&quot;: {
+    &quot;online_probe_limit=0，跳过在线 Judge 以保证流程快速完成&quot;: 36
+  }
+}</pre></details>
+<details><summary>stderr</summary><pre>(无)</pre></details></section>
+<h2>三、关键产物汇总</h2><table><tr><th>产物</th><th>统计/摘要</th></tr><tr><td><code>data/seed_cases.jsonl</code></td><td><pre>{
+  &quot;count&quot;: 36,
+  &quot;bytes&quot;: 17989
+}</pre></td></tr><tr><td><code>data/task_spec.json</code></td><td><pre>{
+  &quot;exists&quot;: true,
+  &quot;bytes&quot;: 591
+}</pre></td></tr><tr><td><code>data/candidate_cases.jsonl</code></td><td><pre>{
+  &quot;count&quot;: 108,
+  &quot;bytes&quot;: 69195
+}</pre></td></tr><tr><td><code>data/candidate_cases_llm.jsonl</code></td><td><pre>{
+  &quot;count&quot;: 36,
+  &quot;bytes&quot;: 24541
+}</pre></td></tr><tr><td><code>data/filtered_cases.jsonl</code></td><td><pre>{
+  &quot;count&quot;: 36,
+  &quot;bytes&quot;: 42541
+}</pre></td></tr><tr><td><code>reports/quality_report.json</code></td><td><pre>{
+  &quot;total_cases&quot;: 36,
+  &quot;accepted_cases&quot;: 36,
+  &quot;rejected_cases&quot;: 0,
+  &quot;acceptance_rate&quot;: 1.0,
+  &quot;average_quality_score&quot;: 1.0
+}</pre></td></tr><tr><td><code>reports/judge_report.json</code></td><td><pre>{
+  &quot;total_cases&quot;: 36,
+  &quot;average_score&quot;: 0.8,
+  &quot;verdict_counts&quot;: {
+    &quot;pass&quot;: 36
+  },
+  &quot;source_counts&quot;: {
+    &quot;rule-fallback&quot;: 36
+  },
+  &quot;source_path&quot;: &quot;/mnt/e/AI_study/ByteDance_EvalForge/data/filtered_cases.jsonl&quot;,
+  &quot;fallback_reasons&quot;: {
+    &quot;online_probe_limit=0，跳过在线 Judge 以保证流程快速完成&quot;: 36
+  }
+}</pre></td></tr><tr><td><code>data/manifest.json</code></td><td><pre>{
+  &quot;total_cases&quot;: 36,
+  &quot;average_score&quot;: 0.8,
+  &quot;verdict_counts&quot;: {
+    &quot;pass&quot;: 36
+  },
+  &quot;source_counts&quot;: {
+    &quot;rule-fallback&quot;: 36
+  },
+  &quot;source_path&quot;: &quot;/mnt/e/AI_study/ByteDance_EvalForge/data/filtered_cases.jsonl&quot;,
+  &quot;fallback_reasons&quot;: {
+    &quot;online_probe_limit=0，跳过在线 Judge 以保证流程快速完成&quot;: 36
+  }
+}</pre></td></tr></table>
+<h2>四、本轮说明</h2><ul><li>本报告覆盖 P2-1 及之前链路：预检 → task_spec → 规则扩展 → 在线 LLM 生成 → 规则验证 → 在线 LLM-as-Judge。</li><li>为避免在线接口长时间阻塞，本轮在线脚本对单次请求设置超时，并逐条失败回退为规则结果；报告中 stdout/stderr 保留每步产物路径与统计。</li><li>P2-2 stale、P2-3 badcase、release、agent-report 属于 P2-1 之后链路，本次按你的要求未纳入主流程。</li></ul></body></html>

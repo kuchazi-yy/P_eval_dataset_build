@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>EvalForge 任务原型图</title>
+  <style>
+    body{font-family:Arial,"Microsoft YaHei",sans-serif;max-width:1080px;margin:32px auto;line-height:1.75;color:#172033;background:#f6f8fb}
+    main{background:#fff;border:1px solid #d9e1ec;border-radius:8px;padding:30px}
+    code{background:#eef2f7;padding:2px 5px;border-radius:4px}pre{background:#111827;color:#f8fafc;padding:16px;border-radius:8px;overflow:auto}
+    table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #d9e1ec;padding:9px;text-align:left;vertical-align:top}th{background:#f1f5f9}
+    .warn{border-left:4px solid #92400e;background:#fff7ed;padding:10px}.note{border-left:4px solid #0f766e;background:#f8fbfb;padding:10px}
+  </style>
+</head>
+<body><main>
+  <h1>EvalForge 任务原型图</h1>
+  <p>当前原型围绕“半自动化评测集生产线 + RAG 检索验证”展开。</p>
+
+  <h2>一、系统主流程</h2>
+  <pre><code>PaDaS 原始数据
+  -> build-dataset 抽样
+  -> WebFAQ 200 评测集 + 200 知识库子集
+  -> build-index 建 RAG 索引
+  -> benchmark 批量评测
+  -> Hit@3 / MRR@3 / badcase
+  -> agent-report 汇总展示</code></pre>
+
+  <h2>二、RAGSys 内部流程</h2>
+  <pre><code>webfaq_200_corpus_subset.jsonl
+  -> local chunking
+  -> embedding
+  -> rag_webfaq200.npy
+  -> rag_webfaq200.sqlite
+
+webfaq_200_test.jsonl
+  -> query embedding
+  -> numpy vector recall
+  -> LLM rerank
+  -> top-3 docs
+  -> compare gold_doc_ids
+  -> Hit@3 / MRR@3</code></pre>
+
+  <h2>三、模块与技术用途</h2>
+  <table>
+    <tr><th>模块</th><th>技术</th><th>用途</th></tr>
+    <tr><td>数据抽样</td><td>Python JSONL</td><td>从 PaDaS 生成 200 条评测题和知识库子集。</td></tr>
+    <tr><td>切片</td><td>本地规则切片</td><td>WebFAQ 文档很短，推荐基本保留一篇文档为一个 chunk。</td></tr>
+    <tr><td>向量化</td><td>Embedding API</td><td>把 chunk 和 query 转为向量。</td></tr>
+    <tr><td>向量索引</td><td><code>.npy</code> + numpy</td><td>保存和检索向量，不使用 FAISS。</td></tr>
+    <tr><td>元数据</td><td>SQLite</td><td>保存 doc_id、chunk_id、chunk_text、title。</td></tr>
+    <tr><td>重排</td><td>LLM/Rerank API</td><td>对向量召回候选进行相关性重排。</td></tr>
+    <tr><td>回答</td><td>extractive / LLM</td><td>评测指标优先用 extractive，展示问答时可用 LLM。</td></tr>
+    <tr><td>评测</td><td>Hit@3 / MRR@3</td><td>衡量 top-3 是否命中 gold 文档及排序质量。</td></tr>
+  </table>
+
+  <h2>四、当前实现边界</h2>
+  <div class="warn">当前版本已接入 SQLite FTS5 bm25() 关键词召回和 RRF 融合。BM25 不依赖外部搜索引擎，直接复用 rag_webfaq200.sqlite。</div>
+  <div class="note">当前可稳定演示的路径是：本地切片 -> embedding -> npy 向量召回 + SQLite FTS5 BM25 召回 -> RRF 融合 -> LLM rerank -> benchmark。</div>
+  <p>推荐 benchmark 使用 <code>--answer-mode extractive</code>，先稳定评测检索指标；需要展示完整问答效果时再切换到 <code>--answer-mode llm</code>。</p>
+</main></body>
+</html>

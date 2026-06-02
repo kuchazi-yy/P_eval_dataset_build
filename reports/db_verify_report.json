@@ -1,0 +1,69 @@
+{
+  "stage": "P0-db-crud-verify",
+  "db_path": "E:\\AI_study\\ByteDance_EvalForge\\data\\evalforge_verify.sqlite",
+  "summary": {
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0
+  },
+  "checks": [
+    {
+      "step": "create",
+      "passed": true,
+      "expected_status": "candidate",
+      "actual": {
+        "case_id": "verify-seed-001-llm-1",
+        "question": "在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？",
+        "answer": "评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。",
+        "status": "candidate",
+        "version": "v1.4"
+      }
+    },
+    {
+      "step": "update",
+      "passed": true,
+      "expected_status": "reviewed",
+      "actual": {
+        "case_id": "verify-seed-001-llm-1",
+        "question": "在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？",
+        "answer": "评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。（已更新）",
+        "status": "reviewed",
+        "version": "v1.4"
+      }
+    },
+    {
+      "step": "release",
+      "passed": true,
+      "expected_status": "released",
+      "actual": {
+        "case_id": "verify-seed-001-llm-1",
+        "question": "在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？",
+        "answer": "评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。（已更新）",
+        "status": "released",
+        "version": "v1.4"
+      }
+    },
+    {
+      "step": "rollback",
+      "passed": true,
+      "expected_status": "reviewed",
+      "actual": {
+        "case_id": "verify-seed-001-llm-1",
+        "question": "在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？",
+        "answer": "评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。（已更新）",
+        "status": "reviewed",
+        "version": "v1.4"
+      }
+    },
+    {
+      "step": "delete",
+      "passed": true
+    },
+    {
+      "step": "audit_log",
+      "passed": true,
+      "audit_count": 5
+    }
+  ]
+}

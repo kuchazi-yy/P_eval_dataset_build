@@ -1,0 +1,403 @@
+{
+  "stage": "full-build-webfaq500-hard-neg2000",
+  "run_id": "full-build-20260602T043045Z",
+  "run_log": "E:\\AI_study\\ByteDance_EvalForge\\reports\\runs\\full-build-20260602T043045Z.jsonl",
+  "started_at": "2026-06-02T04:30:45.518111+00:00",
+  "finished_at": "2026-06-02T04:31:00.707246+00:00",
+  "success": true,
+  "steps": [
+    {
+      "name": "build 500 gold dataset",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "RAG_Sys/run_rag.py",
+        "build-dataset",
+        "--source-dir",
+        "PaDaS",
+        "--output-dir",
+        "MyData",
+        "--sample-size",
+        "500",
+        "--seed",
+        "42",
+        "--split",
+        "test"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.851,
+      "stdout_tail": "评测集已生成: MyData\\webfaq_500_test.jsonl\n表格预览已生成: MyData\\webfaq_500_test.csv\n知识子集已生成: MyData\\webfaq_500_corpus_subset.jsonl\n清单已生成: MyData\\webfaq_500_test_manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "build 500 gold + 2000 hard negatives",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "scripts/build_negative_corpus.py",
+        "--full-corpus",
+        "PaDaS/corpus.jsonl",
+        "--gold-corpus",
+        "MyData/webfaq_500_corpus_subset.jsonl",
+        "--dataset",
+        "MyData/webfaq_500_test.jsonl",
+        "--output",
+        "MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl",
+        "--manifest",
+        "MyData/webfaq_500_corpus_with_2000_hard_negatives_manifest.json",
+        "--negative-count",
+        "2000",
+        "--mode",
+        "hard",
+        "--candidate-pool-size",
+        "80",
+        "--seed",
+        "42"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.939,
+      "stdout_tail": "{\n  \"output\": \"MyData\\\\webfaq_500_corpus_with_2000_hard_negatives.jsonl\",\n  \"manifest\": \"MyData\\\\webfaq_500_corpus_with_2000_hard_negatives_manifest.json\",\n  \"gold_docs\": 500,\n  \"negative_docs\": 2000,\n  \"total_docs\": 2500\n}\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "build gold-only RAG index",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "RAG_Sys/run_rag.py",
+        "build-index",
+        "--corpus",
+        "MyData/webfaq_500_corpus_subset.jsonl",
+        "--index",
+        "MyData/rag_webfaq500_gold.index",
+        "--db",
+        "MyData/rag_webfaq500_gold.sqlite",
+        "--chunk-mode",
+        "local",
+        "--chunk-size",
+        "640",
+        "--overlap",
+        "0",
+        "--chunk-cache-dir",
+        "RAG_Sys/.cache/webfaq500_gold_chunks",
+        "--embedding-cache-dir",
+        "RAG_Sys/.cache/webfaq500_gold_embeddings",
+        "--force-rebuild"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.294,
+      "stdout_tail": "chunk 数: 502\n切片模式: local\n向量后端: faiss\n索引参数路径: MyData\\rag_webfaq500_gold.index\n向量备份路径: MyData\\rag_webfaq500_gold.npy\nSQLite元数据路径: MyData\\rag_webfaq500_gold.sqlite\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "build hard-negative RAG index",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "RAG_Sys/run_rag.py",
+        "build-index",
+        "--corpus",
+        "MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl",
+        "--index",
+        "MyData/rag_webfaq500_hard_neg2000.index",
+        "--db",
+        "MyData/rag_webfaq500_hard_neg2000.sqlite",
+        "--chunk-mode",
+        "local",
+        "--chunk-size",
+        "640",
+        "--overlap",
+        "0",
+        "--chunk-cache-dir",
+        "RAG_Sys/.cache/webfaq500_hard_neg2000_chunks",
+        "--embedding-cache-dir",
+        "RAG_Sys/.cache/webfaq500_hard_neg2000_embeddings",
+        "--force-rebuild"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3.345,
+      "stdout_tail": "chunk 数: 2514\n切片模式: local\n向量后端: faiss\n索引参数路径: MyData\\rag_webfaq500_hard_neg2000.index\n向量备份路径: MyData\\rag_webfaq500_hard_neg2000.npy\nSQLite元数据路径: MyData\\rag_webfaq500_hard_neg2000.sqlite\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "benchmark gold-only top3",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "RAG_Sys/run_rag.py",
+        "benchmark",
+        "--corpus",
+        "MyData/webfaq_500_corpus_subset.jsonl",
+        "--dataset",
+        "MyData/webfaq_500_test.jsonl",
+        "--index",
+        "MyData/rag_webfaq500_gold.index",
+        "--db",
+        "MyData/rag_webfaq500_gold.sqlite",
+        "--chunk-mode",
+        "local",
+        "--answer-mode",
+        "extractive",
+        "--top-k",
+        "3",
+        "--rrf-k",
+        "60",
+        "--output",
+        "MyData/webfaq_500_test_gold_top3_results.jsonl"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.854,
+      "stdout_tail": "样本数: 500\nHit@3: 0.9500\nMRR@3: 0.9263\n结果已保存: MyData\\webfaq_500_test_gold_top3_results.jsonl\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "benchmark hard-negative top3",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "RAG_Sys/run_rag.py",
+        "benchmark",
+        "--corpus",
+        "MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl",
+        "--dataset",
+        "MyData/webfaq_500_test.jsonl",
+        "--index",
+        "MyData/rag_webfaq500_hard_neg2000.index",
+        "--db",
+        "MyData/rag_webfaq500_hard_neg2000.sqlite",
+        "--chunk-mode",
+        "local",
+        "--answer-mode",
+        "extractive",
+        "--top-k",
+        "3",
+        "--rrf-k",
+        "60",
+        "--output",
+        "MyData/webfaq_500_test_hard_neg2000_top3_results.jsonl"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 2.342,
+      "stdout_tail": "样本数: 500\nHit@3: 0.8980\nMRR@3: 0.8767\n结果已保存: MyData\\webfaq_500_test_hard_neg2000_top3_results.jsonl\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "db CRUD verify",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "db-verify"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.324,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\db_verify_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "ci smoke",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "ci",
+        "--no-llm",
+        "--limit",
+        "5"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.554,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\ci_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "cross-judge smoke",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "cross-judge",
+        "--source",
+        "filtered",
+        "--limit",
+        "5",
+        "--no-llm"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.28,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\cross_judge_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "mbe bias report",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "mbe-report"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.267,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\mbe_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "stale policy",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "stale"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.302,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\stale_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "agent model compare",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "agent-model-compare"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.263,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\agent_model_compare.json\nE:\\AI_study\\ByteDance_EvalForge\\reports\\agent_model_compare.html\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "compare report",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "compare-report"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.284,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\multi_experiment_compare.html\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "feedback candidates",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "feedback"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.33,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\data\\feedback_candidates.jsonl\nE:\\AI_study\\ByteDance_EvalForge\\reports\\feedback_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "replacement plan",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "replacement-plan"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.261,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\replacement_plan.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "feedback seed",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "feedback-seed"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.276,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\data\\feedback_seed_cases.jsonl\nE:\\AI_study\\ByteDance_EvalForge\\reports\\feedback_seed_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "release diff",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "release-diff"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.246,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\release_diff_report.json\nE:\\AI_study\\ByteDance_EvalForge\\reports\\release_diff_report.html\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "model agent eval",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "model-agent-eval",
+        "--source",
+        "release",
+        "--model-indexes",
+        "2,3",
+        "--limit",
+        "5",
+        "--no-llm"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.281,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\model_agent_eval.json\nE:\\AI_study\\ByteDance_EvalForge\\reports\\model_agent_eval.html\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "review dashboard",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "review-dashboard"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.267,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\review_dashboard.json\nE:\\AI_study\\ByteDance_EvalForge\\reports\\review_dashboard.html\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "P0/P1 completion report",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "completion-report"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.306,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\p0_p1_completion_report.json\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "overview report",
+      "command": [
+        "E:\\Anaconda\\python.exe",
+        "pipeline/runner.py",
+        "overview-report"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.273,
+      "stdout_tail": "E:\\AI_study\\ByteDance_EvalForge\\reports\\evalforge_overview.json\nE:\\AI_study\\ByteDance_EvalForge\\reports\\evalforge_overview.html\nE:\\AI_study\\ByteDance_EvalForge\\data\\manifest.json\n",
+      "stderr_tail": ""
+    }
+  ],
+  "artifacts": {
+    "dataset": "MyData/webfaq_500_test.jsonl",
+    "gold_corpus": "MyData/webfaq_500_corpus_subset.jsonl",
+    "hard_negative_corpus": "MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl",
+    "gold_index": "MyData/rag_webfaq500_gold.index",
+    "gold_db": "MyData/rag_webfaq500_gold.sqlite",
+    "hard_negative_index": "MyData/rag_webfaq500_hard_neg2000.index",
+    "hard_negative_db": "MyData/rag_webfaq500_hard_neg2000.sqlite",
+    "gold_results": "MyData/webfaq_500_test_gold_top3_results.jsonl",
+    "hard_negative_results": "MyData/webfaq_500_test_hard_neg2000_top3_results.jsonl",
+    "cross_judge_report": "reports/cross_judge_report.json",
+    "mbe_report": "reports/mbe_report.json",
+    "stale_report": "reports/stale_report.json",
+    "agent_model_compare": "reports/agent_model_compare.html",
+    "db_verify_report": "reports/db_verify_report.json",
+    "ci_report": "reports/ci_report.json",
+    "compare_report": "reports/multi_experiment_compare.html",
+    "feedback_candidates": "data/feedback_candidates.jsonl",
+    "feedback_report": "reports/feedback_report.json",
+    "replacement_tasks": "data/replacement_tasks.jsonl",
+    "replacement_plan": "reports/replacement_plan.json",
+    "feedback_seed_cases": "data/feedback_seed_cases.jsonl",
+    "feedback_seed_report": "reports/feedback_seed_report.json",
+    "release_diff_report": "reports/release_diff_report.html",
+    "model_agent_eval": "reports/model_agent_eval.html",
+    "review_dashboard": "reports/review_dashboard.html",
+    "overview_report": "reports/evalforge_overview.html",
+    "completion_report": "reports/p0_p1_completion_report.json"
+  }
+}

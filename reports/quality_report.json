@@ -1,0 +1,125 @@
+{
+  "version": "v1.4",
+  "generated_at": "2026-05-23T10:11:42.572645+00:00",
+  "stage": "P1-rule-quality-validation",
+  "input_path": "/mnt/e/AI_study/ByteDance_EvalForge/data/candidate_cases_llm.jsonl",
+  "filtered_path": "/mnt/e/AI_study/ByteDance_EvalForge/data/filtered_cases.jsonl",
+  "report_path": "/mnt/e/AI_study/ByteDance_EvalForge/reports/quality_report.json",
+  "summary": {
+    "total_cases": 5,
+    "accepted_cases": 5,
+    "rejected_cases": 0,
+    "acceptance_rate": 1.0,
+    "average_quality_score": 1.0
+  },
+  "top_errors": [],
+  "top_warnings": [],
+  "rejected_cases": [],
+  "all_results": [
+    {
+      "case_id": "seed-001-llm-1",
+      "status": "accepted",
+      "score": 1.0,
+      "errors": [],
+      "warnings": [],
+      "checks": {
+        "required_fields": true,
+        "unique_case_id": true,
+        "question_non_empty": true,
+        "answer_non_empty": true,
+        "evidence_non_empty_list": true,
+        "difficulty_valid": true,
+        "scenario_non_empty": true,
+        "question_length_ok": true,
+        "answer_length_ok": true,
+        "no_ambiguous_pattern": true,
+        "unique_question": true,
+        "answer_not_in_question_only": true
+      }
+    },
+    {
+      "case_id": "seed-002-llm-1",
+      "status": "accepted",
+      "score": 1.0,
+      "errors": [],
+      "warnings": [],
+      "checks": {
+        "required_fields": true,
+        "unique_case_id": true,
+        "question_non_empty": true,
+        "answer_non_empty": true,
+        "evidence_non_empty_list": true,
+        "difficulty_valid": true,
+        "scenario_non_empty": true,
+        "question_length_ok": true,
+        "answer_length_ok": true,
+        "no_ambiguous_pattern": true,
+        "unique_question": true,
+        "answer_not_in_question_only": true
+      }
+    },
+    {
+      "case_id": "seed-003-llm-1",
+      "status": "accepted",
+      "score": 1.0,
+      "errors": [],
+      "warnings": [],
+      "checks": {
+        "required_fields": true,
+        "unique_case_id": true,
+        "question_non_empty": true,
+        "answer_non_empty": true,
+        "evidence_non_empty_list": true,
+        "difficulty_valid": true,
+        "scenario_non_empty": true,
+        "question_length_ok": true,
+        "answer_length_ok": true,
+        "no_ambiguous_pattern": true,
+        "unique_question": true,
+        "answer_not_in_question_only": true
+      }
+    },
+    {
+      "case_id": "seed-004-llm-1",
+      "status": "accepted",
+      "score": 1.0,
+      "errors": [],
+      "warnings": [],
+      "checks": {
+        "required_fields": true,
+        "unique_case_id": true,
+        "question_non_empty": true,
+        "answer_non_empty": true,
+        "evidence_non_empty_list": true,
+        "difficulty_valid": true,
+        "scenario_non_empty": true,
+        "question_length_ok": true,
+        "answer_length_ok": true,
+        "no_ambiguous_pattern": true,
+        "unique_question": true,
+        "answer_not_in_question_only": true
+      }
+    },
+    {
+      "case_id": "seed-005-llm-1",
+      "status": "accepted",
+      "score": 1.0,
+      "errors": [],
+      "warnings": [],
+      "checks": {
+        "required_fields": true,
+        "unique_case_id": true,
+        "question_non_empty": true,
+        "answer_non_empty": true,
+        "evidence_non_empty_list": true,
+        "difficulty_valid": true,
+        "scenario_non_empty": true,
+        "question_length_ok": true,
+        "answer_length_ok": true,
+        "no_ambiguous_pattern": true,
+        "unique_question": true,
+        "answer_not_in_question_only": true
+      }
+    }
+  ]
+}

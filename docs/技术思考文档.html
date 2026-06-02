@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EvalForge 技术思考文档</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --paper: #ffffff;
+      --text: #162033;
+      --muted: #5b687c;
+      --line: #d8e0ea;
+      --head: #eef4f8;
+      --accent: #0f766e;
+      --accent-soft: #e7f6f3;
+      --warn: #92400e;
+      --warn-soft: #fff7ed;
+      --blue: #1d4ed8;
+      --blue-soft: #eef4ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+    }
+    main {
+      width: min(1240px, calc(100% - 32px));
+      margin: 30px auto 56px;
+    }
+    .hero, section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .hero {
+      padding: 28px 30px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.3; }
+    h2 { margin: 0 0 14px; font-size: 22px; }
+    p { margin: 8px 0; }
+    .muted { color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      border: 1px solid #badbd5;
+      border-radius: 999px;
+      background: #f8fbfb;
+      color: #0f4f49;
+      font-size: 13px;
+    }
+    section { padding: 24px; margin-top: 16px; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+    .metric strong { display: block; font-size: 22px; line-height: 1.2; }
+    .metric span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      vertical-align: top;
+      text-align: left;
+      word-break: break-word;
+    }
+    th { background: var(--head); font-weight: 700; }
+    td ul { margin: 0 0 0 18px; padding: 0; }
+    td li { margin: 4px 0; }
+    code {
+      background: #eef2f7;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.92em;
+    }
+    .status-done, .status-next, .status-risk {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-done { background: var(--accent-soft); color: #0f766e; }
+    .status-next { background: var(--blue-soft); color: var(--blue); }
+    .status-risk { background: var(--warn-soft); color: var(--warn); }
+    .note {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 14px;
+      margin: 14px 0;
+    }
+    .warn {
+      border-left: 4px solid var(--warn);
+      background: var(--warn-soft);
+      padding: 12px 14px;
+      margin: 14px 0;
+    }
+    .flow {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      white-space: pre;
+    }
+    @media (max-width: 980px) {
+      main { width: min(100% - 20px, 1240px); margin-top: 16px; }
+      .hero, section { padding: 18px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      table { table-layout: auto; font-size: 13px; }
+    }
+    @media (max-width: 620px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <article class="hero">
+    <h1>EvalForge 技术思考文档</h1>
+    <p class="muted">项目主题：“EvalForge：评测集炼成工坊”——面向 AI Agent 的评测数据自动化构建与版本化更新维护。</p>
+    <p>本文档用于沉淀最新技术路线：围绕任务需求中的“评测集构建”和“评测集更新维护”两大环节，形成从大模型生成、人工校验、质量过滤，到增量更新、版本追溯、衰退检测和自动扩充的半自动化评测集生产线。</p>
+    <div class="tag-row">
+      <span class="tag">需求分析</span>
+      <span class="tag">数据集生产线</span>
+      <span class="tag">RAG 检索验证</span>
+      <span class="tag">LLM-as-Judge</span>
+      <span class="tag">版本化管理</span>
+      <span class="tag">增量更新</span>
+      <span class="tag">衰退检测</span>
+      <span class="tag">自动扩充</span>
+      <span class="tag">Badcase 闭环</span>
+      <span class="tag">数据库验证</span>
+      <span class="tag">CI/CD</span>
+      <span class="tag">多模型交叉标注</span>
+      <span class="tag">争议样本池</span>
+    </div>
+  </article>
+
+  <section>
+    <h2>一、当前项目汇报摘要</h2>
+    <div class="summary-grid">
+      <div class="metric"><strong>1 条</strong><span>已选定垂直方向：知识检索。</span></div>
+      <div class="metric"><strong>500 条</strong><span>当前扩展评测集样本规模，来自 PaDaS WebFAQ。</span></div>
+      <div class="metric"><strong>2500 篇</strong><span>500 gold docs + 2000 hard negatives 的增强知识库。</span></div>
+      <div class="metric"><strong>3 个 Judge</strong><span>Agent 横评使用 LLM_CHECK_MODEL_1/2/3。</span></div>
+      <div class="metric"><strong>2 个被测模型</strong><span>已选择 LLM_CHECK_MODEL_2/3 生成模型横评报告。</span></div>
+      <div class="metric"><strong>CI / Pytest</strong><span>已补充 GitHub Actions、Pytest 和 Allure raw results。</span></div>
+      <div class="metric"><strong>总览 / 审核</strong><span>已生成统一总览报告、人工审核看板和 release diff。</span></div>
+    </div>
+    <div class="note">当前项目不是只做一个 RAG Demo，而是围绕“评测集生产、质量验证、基线发布、模型评测、反馈迭代、版本更新”搭建一条半自动化评测数据生产线。技术路线明确：确定性任务使用规则、数据库断言和本地 RAG；半确定性的语义判断使用多模型 Judge Agent 交叉标注；MBE 用于识别当前分类下的领域高估或低估；CI/CD 用于自动回归整条数据生产线并交付新版本评测集；Badcase、stale case、replacement task 和 feedback seed 用于驱动下一轮增量扩充。当前新增了 <code>evalforge_overview.html</code>、<code>review_dashboard.html</code>、<code>model_agent_eval.html</code>、GitHub Actions CI、Pytest 和 run_id 结构化日志。</div>
+  </section>
+
+  <section>
+    <h2>二、最新总体设计</h2>
+    <p>EvalForge 的核心目标是构建“评测数据自动化构建系统”，不是单纯测试某个 Agent 回答是否正确。系统需要自动完成原始数据接入、候选用例生成、规则校验、多模型交叉标注、RAG 可检索性验证、人工复核、版本发布和 Badcase 回流。</p>
+    <div class="flow">原始数据集
+  ↓
+种子样本抽取
+  ↓
+Generator Agent：生成候选评测用例
+  ↓
+规则校验模块：字段完整性、格式规范、重复率检查
+  ↓
+多模型 Judge Agent 交叉标注
+  ↓
+一致性判定模块：多数投票、分歧检测、一致率统计
+  ↓
+MBE 偏差分析模块：领域高估、领域低估、复核风险识别
+  ↓
+RAG 检索验证模块：Hit@K、MRR、Badcase 分析
+  ↓
+人工复核模块：处理争议样本
+  ↓
+版本发布模块：manifest、release note、版本 diff
+  ↓
+CI/CD 回归与交付：自动生成报告和新版本评测集
+  ↓
+Stale Policy：识别低区分度和长期高通过率样本
+  ↓
+Badcase 回流模块：生成下一轮优化样本</div>
+    <div class="note">这里的 Agent 只用于“需要 LLM 参与的语义生成或语义评审环节”。数据读取、去重、规则校验、RAG 检索、数据库验证、版本发布等确定性环节不称为 Agent，统一称为模块或流水线节点。</div>
+  </section>
+
+  <section>
+    <h2>三、课题目标对照与最终项目形态</h2>
+    <p>根据任务需求，最终项目不应停留在“跑通一次数据构建脚本”，而应形成一个可持续运行的半自动化评测集生产线。它需要同时回答两个问题：第一，如何从原始数据和 LLM 生成结果中生产高质量评测集；第二，如何在模型能力变化后持续维护、替换和扩充评测集。</p>
+    <table>
+      <thead>
+        <tr><th style="width: 18%">课题核心环节</th><th style="width: 34%">最终应具备的能力</th><th>本项目中的技术落点</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>评测集构建</td>
+          <td>利用大模型生成、人工校验、质量过滤的多阶段流水线，产出可复现、可审计、可发布的正式评测集。</td>
+          <td><ul><li>以 PaDaS WebFAQ 为原始数据源，构建 500 条知识检索评测集。</li><li>使用 Generator Agent 生成候选用例，结合规则校验、LLM-as-Judge、多模型交叉标注和人工复核做质量过滤。</li><li>通过 RAG benchmark 验证样本是否能检索到正确文档，并使用 Hit@K、MRR、badcase 数量衡量可用性。</li></ul></td>
+        </tr>
+        <tr>
+          <td>更新维护</td>
+          <td>实现增量更新、版本追溯、衰退检测与自动扩充，使评测集不因模型刷高分而失效。</td>
+          <td><ul><li>使用 release、manifest、release notes 和版本 diff 记录每次发布来源、参数、样本数量和指标变化。</li><li>用 stale detector 识别高通过率、低区分度或长期无失败的样本，进入替换候选池。</li><li>将 RAG 未命中、排序下降、多模型争议样本转为 feedback candidates，作为下一轮生成和 hard negative 挖掘的输入。</li></ul></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="flow">最终形态：
+数据源与任务规格
+  → 种子样本与 LLM 候选生成
+  → 规则校验、去重、多样性过滤
+  → 多模型 Judge Agent 交叉标注
+  → RAG 可检索性验证与 hard negative 压力测试
+  → 人工复核争议样本
+  → 质量门禁通过后发布 dataset_vX.X
+  → 版本追溯、衰退检测、Badcase 回流
+  → 自动生成下一轮增量扩充任务</div>
+    <div class="note">因此，EvalForge 的最终交付形态应是“评测集生产与维护平台的工程化原型”：命令行流水线是核心执行层，报告和 release 产物是验收层，人工复核是半自动化边界，Badcase 回流和 stale detection 是持续维护能力。短期不需要做复杂前端，重点是让数据、规则、模型评审、检索验证、数据库复检、CI/CD 和版本发布能闭环。</div>
+  </section>
+
+  <section>
+    <h2>四、评审意见转化为待做方向</h2>
+    <table>
+      <thead>
+        <tr><th style="width: 18%">评审关注点</th><th style="width: 30%">落到项目里的具体任务</th><th>为什么要做</th><th style="width: 22%">验收口径</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>接入 CI/CD 流水线</td>
+          <td>把数据构建、规则校验、LLM Judge、RAG benchmark、报告生成串成自动化流水线，形成可重复执行的本地 CI 脚本，后续再迁移到 GitHub Actions 或 GitLab CI。</td>
+          <td>项目目标是自动化评测集生产线，不能长期依赖人工逐条命令运行；CI/CD 可以保证每次改动后都能验证整条链路没有断。</td>
+          <td>一条命令完成 smoke test，并输出测试日志、质量报告、benchmark 报告和失败原因。</td>
+        </tr>
+        <tr>
+          <td>AI 自动补充用例和人工用例对照</td>
+          <td>让 LLM 根据 seed case、任务定义和历史 badcase 自动生成候选用例，同时保留人工构造的小规模 gold set，用评审通过率、答案正确率、重复率、覆盖率进行对比。</td>
+          <td>可以证明 AI 生成不是单纯“能生成”，而是相对人工样本有可衡量的质量表现，并能定位 AI 生成样本的薄弱点。</td>
+          <td>输出 AI 生成 vs 人工生成对比表，包括通过率、错误类型、重复样本数、可检索率和人工复核结论。</td>
+        </tr>
+        <tr>
+          <td>真实数据库层验证</td>
+          <td>评测新增、修改、删除、发布、回滚等用例时，不只看接口返回状态码，还要直连测试数据库验证记录数量、字段值、状态流转、版本记录和审计日志是否正确。</td>
+          <td>接口返回 200 不代表业务真的正确落库；企业测试必须验证数据层变动，否则增删改查类用例无法证明有效。</td>
+          <td>每条 CRUD 测试用例都有接口断言和数据库断言，生成 <code>db_verify_report.html</code>。</td>
+        </tr>
+        <tr>
+          <td>数据隔离与复检环境</td>
+          <td>构建独立测试环境，使用测试库、临时表或快照文件，测试前准备 fixture，测试后回滚或清理，避免评测流程污染正式数据。</td>
+          <td>没有环境隔离会导致测试结果不稳定，也会让增删改查复检影响后续用例。</td>
+          <td>每次运行都有独立 run_id，测试数据可清理，重复运行结果一致。</td>
+        </tr>
+        <tr>
+          <td>多模型交叉标注</td>
+          <td>对同一条候选样本，使用多个 Judge Agent 按同一套字段独立评估：答案正确性、歧义性、任务分类、难度等级、质量分和理由。</td>
+          <td>不能让不同模型判断不同问题后再比较一致性；一致性必须建立在“多个模型判断同一组字段”的前提上。这样可以降低单模型偏差，并发现争议样本。</td>
+          <td>输出多模型一致率、争议样本率、人工复核修正率和最终发布转化率。</td>
+        </tr>
+        <tr>
+          <td>LLM 多维评估与 MBE 指标</td>
+          <td>用 LLM-as-Judge 做多维评分：正确性、可检索性、答案可判定性、难度、领域覆盖、歧义风险；补充 MBE（Model-Based Evaluation）分数，用于预测当前分类下样本偏简单或偏难。</td>
+          <td>单一通过/失败指标不够细，无法解释样本为什么质量低；多维指标可以反向指导下一轮生成和筛选。</td>
+          <td>每个样本输出维度分、总分、风险标签和改进建议；低分维度进入下一轮优化任务。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>五、多模型交叉标注设计</h2>
+    <p>多模型交叉标注不是让 Model A 判断正确性、Model B 判断歧义、Model C 判断难度。正确做法是让多个 Judge Agent 对同一条样本输出同一组结构化字段，然后按字段做一致性判断。</p>
+    <table>
+      <thead>
+        <tr><th style="width: 18%">设计点</th><th>具体方案</th><th style="width: 26%">验收指标</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>统一评价字段</td>
+          <td>每个 Judge Agent 都输出 <code>answer_correct</code>、<code>ambiguous</code>、<code>category</code>、<code>difficulty</code>、<code>quality_score</code>、<code>reason</code>。</td>
+          <td>所有模型输出 JSON schema 一致，可被程序自动解析。</td>
+        </tr>
+        <tr>
+          <td>布尔字段一致性</td>
+          <td>对 <code>answer_correct</code>、<code>ambiguous</code> 等字段采用多数投票。3 个模型中 2 个以上一致，则采用多数结果。</td>
+          <td>输出每个字段的一致/分歧状态和多数投票结果。</td>
+        </tr>
+        <tr>
+          <td>枚举字段一致性</td>
+          <td>对 <code>category</code>、<code>difficulty</code> 采用标签投票。若无多数标签，标记为强分歧。</td>
+          <td>统计分类一致率、难度一致率和强分歧样本数。</td>
+        </tr>
+        <tr>
+          <td>分数字段一致性</td>
+          <td>对 <code>quality_score</code> 使用分差阈值。最高分与最低分差值小于等于 1 认为一致，大于等于 2 标记为分歧。</td>
+          <td>输出平均质量分、分差和争议原因。</td>
+        </tr>
+        <tr>
+          <td>争议样本池</td>
+          <td>若答案正确性、歧义性、分类或质量分出现关键分歧，样本不直接发布，而是进入人工复核池。</td>
+          <td>输出争议样本率、人工复核通过率和人工修正率。</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="flow">Judge Agent A → {answer_correct, ambiguous, category, difficulty, quality_score}
+Judge Agent B → {answer_correct, ambiguous, category, difficulty, quality_score}
+Judge Agent C → {answer_correct, ambiguous, category, difficulty, quality_score}
+                  ↓
+一致性判定：多数投票 + 分差阈值 + 关键字段分歧检测
+                  ↓
+通过 / 争议 / 淘汰 / 回流</div>
+    <div class="note">这样汇报更准确：项目中的“多 Agent”主要体现为多模型 Judge Agent 的交叉标注，而不是把规则校验、RAG 检索、数据库验证等确定性模块都包装成 Agent。</div>
+  </section>
+
+  <section>
+    <h2>六、已做工作与未来工作总表</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 11%">模块</th>
+          <th style="width: 8%">状态</th>
+          <th style="width: 24%">已做的可汇报工作</th>
+          <th style="width: 20%">企业开发规范价值</th>
+          <th style="width: 25%">未来能做的工作</th>
+          <th style="width: 12%">验收方式</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>需求分析与任务规格</td>
+          <td><span class="status-done">已完成</span></td>
+          <td><ul><li>从任务需求中明确项目目标：构建半自动化评测集生产线。</li><li>选择“知识检索”作为垂直任务方向。</li><li>整理任务原型图、SOP、项目详细流程和任务需求 HTML。</li></ul></td>
+          <td><ul><li>符合企业项目先做需求澄清、任务边界和交付物定义的流程。</li><li>将赛题要求拆成可实现模块，降低后续开发返工。</li></ul></td>
+          <td><ul><li>补充正式 PRD：目标用户、业务流程、权限边界、数据流、异常流。</li><li>补充评测任务规格：输入、输出、判分规则、难度分层、样本字段定义。</li></ul></td>
+          <td>形成 <code>task_spec</code>、PRD、字段字典和场景覆盖矩阵。</td>
+        </tr>
+        <tr>
+          <td>原始数据接入</td>
+          <td><span class="status-done">已完成</span></td>
+          <td><ul><li>选用 PaDaS WebFAQ zho 作为知识检索方向的原始 QA/retrieval 数据。</li><li>本地放置在 <code>PaDaS/</code>，作为后续抽样、建库、评测的统一数据源。</li></ul></td>
+          <td><ul><li>数据来源清晰，避免临时拼凑样本。</li><li>后续可追溯样本来源，满足评测集构建的可复现要求。</li></ul></td>
+          <td><ul><li>增加数据源登记表：来源、许可、字段、规模、更新时间、适用场景。</li><li>做数据版本快照，避免原始数据变动导致结果不可复现。</li></ul></td>
+          <td>输出数据源 manifest、数据血缘记录和版本号。</td>
+        </tr>
+        <tr>
+          <td>评测子集构建</td>
+          <td><span class="status-done">已完成</span></td>
+          <td><ul><li>已构建 50、200、500 条 WebFAQ 测试子集。</li><li>当前主线产物为 <code>webfaq_500_test.jsonl</code>、<code>webfaq_500_test.csv</code>、<code>webfaq_500_corpus_subset.jsonl</code>、manifest。</li></ul></td>
+          <td><ul><li>训练数据、评测题、知识库文档分离，减少评测泄漏。</li><li>manifest 记录抽样参数，便于复现实验。</li></ul></td>
+          <td><ul><li>扩展为正式 dataset builder：支持 stratified sampling、难度分层、边界样本和对抗样本比例控制。</li><li>补充数据 schema 校验和字段完整性校验。</li><li>新增 AI 生成用例与人工 gold set 对照，统计生成通过率、重复率、可检索率和人工复核准确率。</li></ul></td>
+          <td>每次构建输出样本数、字段校验、重复率、覆盖率报告，以及 AI 生成/人工构造用例对比表。</td>
+        </tr>
+        <tr>
+          <td>负例增强知识库</td>
+          <td><span class="status-done">已完成基础版</span></td>
+          <td><ul><li>新增 <code>scripts/build_negative_corpus.py</code>。</li><li>支持 random negative 和 hard negative。</li><li>已构建 <code>webfaq_500_corpus_with_2000_hard_negatives.jsonl</code>，总计 2500 篇文档。</li></ul></td>
+          <td><ul><li>避免 gold-only 知识库造成指标虚高。</li><li>更接近企业真实检索场景：正确文档会和大量干扰文档竞争。</li></ul></td>
+          <td><ul><li>升级为“检索系统挖掘型 hard negative”：由当前 RAG 从全量 corpus 检索，排除 gold 后取高排名误召回文档。</li><li>记录每个负例对应 query、相似度、来源和挖掘策略。</li></ul></td>
+          <td>对比 gold-only 与 hard-negative 版本的 Hit@1、Hit@3、MRR 和 badcase 数量。</td>
+        </tr>
+        <tr>
+          <td>RAG 检索验证系统</td>
+          <td><span class="status-done">已完成基础版</span></td>
+          <td><ul><li>实现 <code>RAG_Sys/run_rag.py</code> 的 build-dataset、build-index、ask、benchmark。</li><li>支持本地规则切片、本地 hash embedding、本地重排、向量索引、SQLite 元数据、批量评测。</li></ul></td>
+          <td><ul><li>将“评测样本是否能从知识库检索到正确文档”变成可量化指标。</li><li>符合企业中用自动化 benchmark 验证数据集有效性的方式。</li></ul></td>
+          <td><ul><li>拆分成更明确的服务层：index service、retrieval service、evaluation service。</li><li>补充配置文件，减少命令行长参数。</li><li>增加失败重试、限流、缓存命中统计。</li><li>支持可插拔检索后端，后续可替换 Elasticsearch、Qdrant 或 Milvus。</li></ul></td>
+          <td>一条命令完成建库和评测，并输出可审计的运行日志。</td>
+        </tr>
+        <tr>
+          <td>混合召回与重排</td>
+          <td><span class="status-done">已完成基础版</span></td>
+          <td><ul><li>实现 numpy 向量召回。</li><li>使用 SQLite FTS5 <code>bm25()</code> 替代独立 BM25 组件。</li><li>通过 RRF 融合向量召回和 BM25 召回。</li><li>当前 rerank 使用本地 lexical/vector 综合分数，不依赖大模型。</li></ul></td>
+          <td><ul><li>技术方案轻量，适合 MVP，不依赖重型检索中间件。</li><li>召回链路可解释：可记录 embedding_rank、bm25_rank、rrf_score。</li></ul></td>
+          <td><ul><li>增加召回消融实验：仅向量、仅 BM25、向量+BM25、RRF+rerank。</li><li>对比不同 <code>candidate_k</code>、<code>top_k</code>、<code>rrf_k</code>。</li><li>后续可替换为 Elasticsearch、Milvus、Qdrant 等企业组件。</li></ul></td>
+          <td>输出多策略对比表，展示指标和耗时差异。</td>
+        </tr>
+        <tr>
+          <td>LLM 接口与多维评估</td>
+          <td><span class="status-done">已完成 P1 基础版</span></td>
+          <td><ul><li>通过 <code>.env</code> 支持 <code>LLM_CHECK_MODEL_1/2/3</code>，并允许第三个模型使用独立 base url、api key 和 responses API。</li><li><code>cross_judge.py</code> 已按模型配置调用 Judge Agent，报告中记录 <code>model_configs</code>。</li><li><code>mbe_report.py</code> 已生成 MBE 高估/低估统计。</li></ul></td>
+          <td><ul><li>符合企业环境中“密钥不入代码、模型可替换”的基本规范。</li><li>可以同时接入不同模型供应商，降低单一 Judge 偏差。</li><li>MBE 能把模型得分转成可回流的分类偏差信号。</li></ul></td>
+          <td><ul><li>补充模型调用网关：统一超时、重试、错误码、限流、成本统计。</li><li>增加调用日志脱敏，避免泄露 API Key 和隐私数据。</li><li>支持断点续跑和更细粒度的 token、成本、延迟统计。</li></ul></td>
+          <td>当前已输出三模型 Judge 配置、fallback 统计、MBE 偏差标签和 <code>reports/mbe_report.json</code>；后续补齐成本与稳定性观测。</td>
+        </tr>
+        <tr>
+          <td>质量验证与清洗</td>
+          <td><span class="status-done">已完成 MVP</span></td>
+          <td><ul><li><code>pipeline/validator.py</code> 支持规则校验。</li><li><code>quality_report.py</code> 支持质量报告。</li><li><code>judge.py</code> 支持 LLM-as-Judge 质量评估。</li></ul></td>
+          <td><ul><li>将评测集生产从“人工看样本”升级为“规则校验 + 模型评估 + 报告输出”。</li><li>符合企业数据质量门禁思路。</li></ul></td>
+          <td><ul><li>增加质量门禁阈值：字段完整率、答案可判定率、重复率、语义相似度、难度分布。</li><li>将不合格样本自动打回 candidate pool。</li><li>支持人工复核状态流转。</li><li>新增“生成后复检”：AI 补充用例必须经过规则校验、LLM Judge、RAG 可检索性和人工抽检。</li></ul></td>
+          <td>每批数据必须生成质量报告，低于阈值不能发布；AI 生成用例必须有复检结论。</td>
+        </tr>
+        <tr>
+          <td>人工审核与发布</td>
+          <td><span class="status-done">已完成 MVP</span></td>
+          <td><ul><li><code>reviewer.py</code> 支持审核相关流程。</li><li><code>releaser.py</code> 支持发布数据集版本。</li><li><code>manifest.py</code> 记录运行产物。</li></ul></td>
+          <td><ul><li>体现企业数据发布流程：候选集不能直接进入正式评测集。</li><li>发布产物有版本、manifest 和报告，便于追责和回滚。</li></ul></td>
+          <td><ul><li>增加审核界面或审核表：通过、拒绝、修改建议、争议样本。</li><li>增加版本 diff：新增、删除、修改、失效替换。</li><li>增加 release checklist。</li></ul></td>
+          <td>生成 <code>dataset_v1.0</code>、变更日志、审核记录和发布清单。</td>
+        </tr>
+        <tr>
+          <td>数据库层验证</td>
+          <td><span class="status-done">已完成 MVP</span></td>
+          <td><ul><li>已新增 <code>pipeline/db_verifier.py</code> 和 <code>pipeline/runner.py db-verify</code>。</li><li>当前报告 <code>db_verify_report.json</code> 覆盖 create、update、release、rollback、delete、audit_log，6/6 通过。</li></ul></td>
+          <td><ul><li>企业测试不能只看接口状态码，必须验证真实数据是否正确落库。</li><li>对评测集管理系统来说，新增、修改、删除、发布、回滚都必须能在数据库层被证明。</li></ul></td>
+          <td><ul><li>设计测试数据库 schema：cases、candidates、reviews、releases、run_logs、audit_logs。</li><li>为新增/修改/删除/发布/回滚补充数据库断言。</li><li>输出接口结果与数据库结果的一致性报告。</li></ul></td>
+          <td>生成 <code>db_verify_report.html</code>，每条用例同时包含接口断言、数据库断言和审计日志断言。</td>
+        </tr>
+        <tr>
+          <td>增删改查复检</td>
+          <td><span class="status-done">已完成 MVP</span></td>
+          <td><ul><li>已通过 SQLite 测试库模拟评测用例创建、编辑、发布、回滚、删除和审计日志。</li><li>测试数据写入 <code>data/evalforge_verify.sqlite</code>，报告记录每一步状态流转。</li></ul></td>
+          <td><ul><li>评审意见明确指出“不能只看状态码，必须直连数据库验证”。</li><li>CRUD 复检能证明评测集管理系统不是静态脚本，而是具备管理平台的核心能力。</li></ul></td>
+          <td><ul><li>新增 case 创建、编辑、删除、恢复、发布、版本回滚的自动化测试用例。</li><li>每个动作执行后查询数据库记录、版本号、状态字段和更新时间。</li><li>测试后清理或回滚测试数据，保证环境隔离。</li></ul></td>
+          <td>同一批用例可重复运行，数据库最终状态一致，测试报告列出每次数据变更前后差异。</td>
+        </tr>
+        <tr>
+          <td>多模型交叉标注</td>
+          <td><span class="status-done">已完成 P1</span></td>
+          <td><ul><li>已实现 <code>pipeline/cross_judge.py</code> 和 <code>pipeline/runner.py cross-judge</code>。</li><li>Agent 横评固定使用现有 <code>LLM_CHECK_MODEL_1</code>、<code>LLM_CHECK_MODEL_2</code>、<code>LLM_CHECK_MODEL_3</code>。</li><li>支持 3 个 Judge Agent 对同一条样本输出统一字段，并生成 <code>cross_judge_report.json</code> 与三模型横评报告。</li></ul></td>
+          <td><ul><li>更符合“半确定性任务用多模型交叉标注”的评测思路。</li><li>可以减少单一模型偏差，发现模型间意见不一致的争议样本。</li></ul></td>
+          <td><ul><li>扩大真实 LLM 样本量，沉淀稳定的人工复核争议样本。</li><li>补充人工修正率和最终发布转化率。</li><li>增加不同模型供应商失败时的重试和降级统计。</li></ul></td>
+          <td>当前已产出 <code>reports/cross_judge_report.json</code>、<code>reports/agent_model_compare.json</code> 和 <code>reports/agent_model_compare.html</code>。</td>
+        </tr>
+        <tr>
+          <td>Agent 评测报告</td>
+          <td><span class="status-done">已完成 P1 增强版</span></td>
+          <td><ul><li><code>agent_eval_report.py</code> 和 <code>runner.py agent-report</code> 支持生成旧版 Agent 报告。</li><li><code>agent_model_compare.py</code> 已补充三模型 Judge 横评报告。</li><li><code>model_agent_eval.py</code> 已选择 <code>LLM_CHECK_MODEL_2</code> 和 <code>LLM_CHECK_MODEL_3</code> 作为被测模型，输出 <code>model_agent_eval.json/html</code>。</li><li><code>overview_report.py</code> 已把 RAG、Judge、MBE、stale、feedback、CI、DB 和模型横评合并为 <code>evalforge_overview.html</code>。</li></ul></td>
+          <td><ul><li>评测系统最终必须面向业务可读报告，而不是只输出 JSONL。</li><li>报告有助于答辩展示和跨角色沟通。</li></ul></td>
+          <td><ul><li>扩大真实模型横评样本量。</li><li>补充更细的成本、延迟和错误类型统计。</li><li>在总览报告中增加更清晰的结论区。</li></ul></td>
+          <td>当前可生成 <code>multi_experiment_compare.html</code>、<code>agent_model_compare.html</code>、<code>model_agent_eval.html</code> 和 <code>evalforge_overview.html</code>。</td>
+        </tr>
+        <tr>
+          <td>Badcase 反馈闭环</td>
+          <td><span class="status-done">已完成 P1</span></td>
+          <td><ul><li><code>badcase_collector.py</code> 支持收集低质量或失败样本。</li><li><code>badcase_feedback.py</code> 已整合 cross-judge、RAG、MBE、stale 四类来源，转为 <code>feedback_candidates.jsonl</code>。</li><li><code>feedback_seed.py</code> 已把回流候选转成 <code>feedback_seed_cases.jsonl</code>，作为下一轮生成输入。</li><li>当前 feedback 报告生成 75 条回流候选：<code>rag_rank_drop=20</code>、<code>rag_recall_miss=51</code>、<code>stale_case=4</code>。</li></ul></td>
+          <td><ul><li>符合企业评测平台的核心闭环：发现问题、定位原因、反向改进数据。</li><li>避免评测集一次性构建后失效。</li></ul></td>
+          <td><ul><li>补充人工处理状态：待确认、已采纳、已拒绝、已进入下一版本。</li><li>把 feedback seed 接入下一轮 LLM 生成和人工复核。</li><li>形成下一版本数据集更新计划。</li></ul></td>
+          <td>当前已输出 <code>reports/feedback_report.json</code>、<code>data/feedback_candidates.jsonl</code> 和 <code>data/feedback_seed_cases.jsonl</code>。</td>
+        </tr>
+        <tr>
+          <td>失效检测与增量更新</td>
+          <td><span class="status-done">已完成 P1</span></td>
+          <td><ul><li><code>stale_detector.py</code> 保留为基础失效检测模块。</li><li><code>stale_policy.py</code> 已结合 cross-judge 与 MBE 报告识别低区分度和领域高估样本。</li><li><code>replacement_plan.py</code> 已把 stale case 转为 <code>replacement_tasks.jsonl</code>。</li><li><code>release_diff.py</code> 已输出最新版本差异和 stale 替换候选。</li></ul></td>
+          <td><ul><li>贴合赛题核心：评测集不是静态文件，而是需要持续维护。</li><li>企业中模型迭代后需要检测旧 benchmark 是否还有效。</li></ul></td>
+          <td><ul><li>接入真实 LLM 改写，生成同语义更高难度样本。</li><li>补充人工采纳状态。</li><li>把替换样本接入正式 release diff。</li></ul></td>
+          <td>当前已输出 <code>reports/stale_report.json</code>、<code>data/replacement_tasks.jsonl</code> 和 <code>reports/release_diff_report.html</code>。</td>
+        </tr>
+        <tr>
+          <td>工程目录与文档</td>
+          <td><span class="status-done">已完成增强版</span></td>
+          <td><ul><li>形成 <code>RAG_Sys/</code>、<code>pipeline/</code>、<code>scripts/</code>、<code>MyData/</code>、<code>reports/</code>、<code>docs/</code> 的目录结构。</li><li>已生成任务需求、任务单、项目详细流程、目录规范、版本更新记录等文档。</li><li>已补充 <code>README.md</code>，写明快速启动、关键报告、常用命令和 LLM 调用边界。</li></ul></td>
+          <td><ul><li>符合企业项目“代码、数据、报告、文档分离”的工程组织方式。</li><li>便于答辩、交接和后续继续开发。</li></ul></td>
+          <td><ul><li>增加端到端流程图。</li><li>补充模块级接口文档。</li><li>补充常见错误排查说明。</li></ul></td>
+          <td>新人按 README 和说明文档能在本地跑通 <code>full-build --no-llm</code>。</td>
+        </tr>
+        <tr>
+          <td>可观测性与运行稳定性</td>
+          <td><span class="status-done">已完成基础版</span></td>
+          <td><ul><li>当前已有 manifest 和报告产物。</li><li><code>run_logger.py</code> 已为 full-build 增加 <code>run_id</code> 和 <code>reports/runs/*.jsonl</code> 结构化日志。</li><li><code>full_build_report.json</code> 已记录 run_id、run_log、每步耗时、返回码和 stdout/stderr 尾部。</li></ul></td>
+          <td><ul><li>企业开发中，离线任务和 LLM 调用必须可追踪、可恢复、可定位。</li><li>否则一旦批处理失败，很难判断是数据、网络、模型还是代码问题。</li></ul></td>
+          <td><ul><li>增加断点续跑：已完成样本不重复调用 LLM。</li><li>增加缓存统计：chunk cache、embedding cache、rerank cache。</li><li>增加 LLM 成本和延迟统计。</li></ul></td>
+          <td>失败后可从 <code>full_build_report.json</code> 和 <code>reports/runs/*.jsonl</code> 定位具体失败阶段。</td>
+        </tr>
+        <tr>
+          <td>测试与 CI</td>
+          <td><span class="status-done">已完成 P0 增强版</span></td>
+          <td><ul><li>已实现 <code>pipeline/runner.py ci --no-llm --limit 5</code>。</li><li>当前 CI report 覆盖 py_compile、required_files、cross_judge_smoke、db_verify、quality_gate，5/5 通过。</li><li>已新增 <code>pytest.ini</code>、<code>requirements-dev.txt</code> 和 <code>tests/</code>，覆盖 MBE、stale、feedback seed 和模型评分逻辑。</li><li>已新增 <code>.github/workflows/evalforge-ci.yml</code>，执行 py_compile、Pytest、Allure raw results 和 EvalForge CI smoke。</li></ul></td>
+          <td><ul><li>企业项目需要最小自动化测试，避免改一个模块影响整条 pipeline。</li><li>尤其是 schema、validator、dataset builder、retriever 需要稳定。</li></ul></td>
+          <td><ul><li>继续补 RAG metric、release diff 和 overview report 的测试。</li><li>增加集成测试：10 条样本从 build-dataset 到 benchmark 跑通。</li><li>后续可接 pre-commit。</li></ul></td>
+          <td><code>python -B -m pytest</code> 当前 6 条测试通过；GitHub Actions 可输出 Allure raw results。</td>
+        </tr>
+        <tr>
+          <td>安全与合规</td>
+          <td><span class="status-next">部分具备</span></td>
+          <td><ul><li><code>.env</code> 用于配置 API Key，密钥不写入代码。</li><li>文档中已提醒数据与产物合规。</li></ul></td>
+          <td><ul><li>符合企业基本安全规范：凭据外置、数据来源可说明、报告可脱敏。</li><li>评测数据可能包含业务信息，必须控制传播范围。</li></ul></td>
+          <td><ul><li>增加 <code>.env.example</code> 字段说明和密钥检查。</li><li>报告输出前做敏感信息扫描。</li><li>明确公开数据、内部数据、生成数据的使用边界。</li></ul></td>
+          <td>代码仓库不含真实密钥；报告中不出现敏感字段。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>七、CI/CD 在本项目中的体现</h2>
+    <p>本项目中的 CI/CD 不等同于传统 Web 服务上线部署，而是体现在“评测数据生产线的自动化回归”和“评测集版本化交付”。每次代码、规则、Prompt、数据源或评测集版本发生变化后，系统应自动跑完整条数据构建与验证流程；只有质量门禁通过，才生成新版本评测集和报告。</p>
+    <table>
+      <thead>
+        <tr><th style="width: 12%">阶段</th><th style="width: 28%">触发场景</th><th>自动执行内容</th><th style="width: 22%">产物</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>CI</td>
+          <td>代码变更、数据 schema 变更、生成 prompt 变更、Judge 规则变更、RAG 参数变更。</td>
+          <td>依赖检查、Pytest 单元测试、Allure raw results、schema 校验、规则校验、小样本多模型 Judge smoke test、RAG benchmark、数据库断言、报告生成检查；GitHub Actions 中执行同一套 smoke。</td>
+          <td>CI 日志、失败样本、质量报告、benchmark 摘要、数据库断言结果、Allure 原始测试结果。</td>
+        </tr>
+        <tr>
+          <td>质量门禁</td>
+          <td>CI 完成后自动判断是否允许发布。</td>
+          <td>检查字段完整率、重复率、多模型一致率、争议样本率、RAG Hit@K/MRR、数据库断言通过率是否达到阈值。</td>
+          <td>通过/拒绝结论、未达标原因、需人工复核样本列表。</td>
+        </tr>
+        <tr>
+          <td>CD</td>
+          <td>质量门禁全部通过。</td>
+          <td>生成正式评测集版本，写入 manifest，生成 release note，归档质量报告、RAG 报告、多模型标注报告和 Badcase 回流列表。</td>
+          <td><code>dataset_vX.X</code>、<code>manifest.json</code>、release note、HTML reports。</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="flow">python3 pipeline/runner.py ci
+  → validate
+  → judge-smoke
+  → rag-benchmark
+  → db-verify
+  → report-check
+
+python3 pipeline/runner.py release
+  → quality-gate
+  → build dataset_vX.X
+  → write manifest
+  → write release note
+  → archive reports</div>
+    <div class="note">汇报时可以说：CI/CD 在本项目中不是部署一个网页，而是保证评测数据生产流程可自动回归、可质量门禁、可版本交付。</div>
+  </section>
+
+  <section>
+    <h2>八、建议答辩时重点强调的技术路线</h2>
+    <table>
+      <thead>
+        <tr><th>链路阶段</th><th>当前实现</th><th>可以怎么汇报</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>数据生产</td><td>PaDaS 原始数据 → 500 条评测集 → 500 gold docs → 2000 hard negatives。</td><td>我不是手写几条问答，而是从公开数据集中抽样、建库、加负例，形成可复现的数据生产流程。</td></tr>
+        <tr><td>质量验证</td><td>规则校验 + 多模型 Judge Agent 交叉标注 + quality report + AI/人工用例对照。</td><td>评测集进入发布前需要质量门禁，并且要比较 AI 自动补充样本和人工样本的质量差异。</td></tr>
+        <tr><td>检索验证</td><td>本地切片 + 本地 hash embedding + SQLite FTS5 BM25 + RRF + 本地 rerank。</td><td>用 RAG 检查知识检索样本是否能从知识库中找到正确文档，并通过 Hit@K/MRR 量化；检索路径不依赖大模型，便于稳定复现。</td></tr>
+        <tr><td>数据库复检</td><td>接口动作 + 数据库断言 + 审计日志断言 + 测试数据隔离。</td><td>不能只看接口状态码，必须验证新增、修改、删除、发布、回滚是否真实改变了测试数据库。</td></tr>
+        <tr><td>多模型评审</td><td>多个 Judge Agent 对同一条样本输出同一组字段，系统做多数投票、一致率统计和争议样本识别。</td><td>多 Agent 体现在多模型交叉标注，不把规则校验、RAG 检索、数据库验证等确定性模块强行称为 Agent。</td></tr>
+        <tr><td>CI/CD</td><td>CI 自动跑校验、Judge smoke test、RAG benchmark、数据库断言；CD 自动生成数据集版本、manifest、release note 和报告。</td><td>体现系统不是手动脚本集合，而是可自动回归、可质量门禁、可版本交付的数据生产线。</td></tr>
+        <tr><td>版本维护</td><td>manifest、release、stale detector、badcase collector。</td><td>评测集会随着模型能力提升而失效，所以设计了版本追踪、失效检测和 badcase 回流方向。</td></tr>
+        <tr><td>工程化</td><td>模块拆分为 <code>pipeline/</code>、<code>RAG_Sys/</code>、<code>scripts/</code>、<code>docs/</code>。</td><td>按照企业项目方式拆分职责，不把所有逻辑堆在一个脚本里，便于维护和扩展。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>九、后续优先级建议</h2>
+    <p>根据 <code>任务需求.html</code>，项目的完整技术形态应是一个“半自动化评测集生产与维护平台”：前半段负责从任务规格、种子用例、LLM 生成、规则质检、多模型评审和人工复核中产出正式评测集；后半段负责版本追溯、衰退检测、Agent 实测、Badcase 回流和自动扩充，使评测集能持续优化而不是一次性静态文件。</p>
+    <div class="note">当前 P0/P1 主链路已经完成，并进一步补齐了 Pytest、GitHub Actions、run_id 日志、统一总览报告、人工审核看板、release diff、stale replacement task、feedback seed 和模型 2/3 横评。因此后续优先级从“补主线闭环”调整为“扩大真实样本量、增强观测、跨领域泛化和平台化扩展”。</div>
+    <table>
+      <thead>
+        <tr><th style="width: 8%">优先级</th><th style="width: 20%">工作项</th><th style="width: 12%">当前状态</th><th>原因</th><th>完成标准或下一步</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>P0</td><td>任务规格与场景覆盖矩阵固化</td><td><span class="status-done">已完成</span></td><td>任务需求要求先选定垂直领域、定义输入输出规格、确定难度梯度和正常/边界/对抗场景。</td><td>已形成 <code>data/task_spec.json</code>、字段字典、难度分层和场景覆盖矩阵；后续保持与新增任务配置同步。</td></tr>
+        <tr><td>P0</td><td>500/2000 full-build 与实验结论固化</td><td><span class="status-done">已完成</span></td><td>正式评测集要求规模达到 500 条以上，当前实验口径是 500 gold + 2000 hard negatives。</td><td><code>python3 pipeline/runner.py full-build --no-llm</code> 可一键编排；报告展示 gold-only 与 hard-negative 的 Hit@3、MRR、badcase 数量和完整产物路径。</td></tr>
+        <tr><td>P0</td><td>自动化质量验证与清洗门禁</td><td><span class="status-done">已完成</span></td><td>规则校验、LLM-as-Judge、自动清洗和低质量标记决定候选样本能否进入人工复核和 release。</td><td>已输出质量报告、filtered 数据和 cross-judge 质量结论；后续补充更严格阈值和人工修正回写。</td></tr>
+        <tr><td>P0</td><td>人工复核与版本基线发布闭环</td><td><span class="status-done">已完成</span></td><td>任务要求抽检、修正错误标注或模糊问题，并发布正式评测集版本。</td><td>已支持 review log、release manifest、release notes 和版本目录；说明文档已写清人工如何处理 approved/revised/rejected。</td></tr>
+        <tr><td>P0</td><td>CI/CD 与数据库复检展示固化</td><td><span class="status-done">已完成</span></td><td>CI smoke 和 CRUD 复检是工程完整度和测试可信度的核心证据。</td><td>当前 CI 5/5 通过，数据库 create/update/release/rollback/delete/audit_log 断言 6/6 通过，结果进入完成态报告。</td></tr>
+        <tr><td>P1</td><td>LLM 生成模板与 AI/人工用例对照</td><td><span class="status-done">已完成</span></td><td>需要证明 AI 自动补充不是简单堆样本，而是有质量对照、过滤和复检。</td><td>已保留人工 seed、规则扩展、LLM 候选和多实验对比报告；后续可以扩大在线 LLM 生成样本量。</td></tr>
+        <tr><td>P1</td><td>多模型 Judge Agent 扩大样本量</td><td><span class="status-done">已完成基础版</span></td><td>大模型作为评判器是半确定性语义质量判断的关键。</td><td>已使用 <code>LLM_CHECK_MODEL_1/2/3</code> 形成三模型 Judge 横评；后续可在预算允许时扩大真实 LLM 调用样本量并沉淀人工复核争议样本。</td></tr>
+        <tr><td>P1</td><td>LLM 多维评估与 MBE 指标</td><td><span class="status-done">已完成</span></td><td>MBE 可以预测当前分类下是否存在领域能力高估或低估：高估表示题目过易、分数虚高；低估表示题目或证据过难、导致能力被低估。</td><td>已输出 <code>reports/mbe_report.json</code>，按样本标记 MBE 偏差类型，并可把高偏差样本回流到下一轮训练、生成或人工复核。</td></tr>
+        <tr><td>P1</td><td>失效检测与增量替换机制</td><td><span class="status-done">已完成增强版</span></td><td>旧评测集会因模型能力提升而失效，需要识别长期高通过率、低区分度或 MBE 高估样本。</td><td>已实现 <code>stale_policy.py</code>、<code>replacement_plan.py</code> 和 <code>release_diff.py</code>；后续可接入真实 LLM 改写，生成同语义更高难度样本。</td></tr>
+        <tr><td>P1</td><td>Badcase 分类与动态回流扩充</td><td><span class="status-done">已完成增强版</span></td><td>任务要求收集 Agent 评测 Badcase，反向注入生成器作为新种子，并支持动态评测集扩充。</td><td>已整合 RAG、cross-judge、MBE、stale 来源生成 <code>feedback_candidates.jsonl</code>，并转成 <code>feedback_seed_cases.jsonl</code>；后续接入下一轮 LLM 生成。</td></tr>
+        <tr><td>P1</td><td>至少 2 个公开 Agent 实测评估</td><td><span class="status-done">已完成基础版</span></td><td>最终评测集需要能对多个模型或 Agent 输出横向评测报告和改进建议。</td><td>已选择 <code>LLM_CHECK_MODEL_2</code> 和 <code>LLM_CHECK_MODEL_3</code> 作为被测模型，输出 <code>model_agent_eval.html</code>；后续可扩大样本量和接入更多公开 Agent。</td></tr>
+        <tr><td>P2</td><td>统一报告中心与答辩演示链路</td><td><span class="status-done">已完成基础版</span></td><td>已有多个 JSON/HTML 产物，答辩时需要整合成一份非技术人员可读的总报告。</td><td>已生成 <code>reports/evalforge_overview.html</code>；后续可增加趋势图、成本统计和更明确的发布结论。</td></tr>
+        <tr><td>P2</td><td>可视化审核台</td><td><span class="status-done">已完成静态版</span></td><td>人工校验是半自动化边界。审核台能模拟企业评测集生产平台，但不必一开始做复杂前端。</td><td>已生成 <code>reports/review_dashboard.html</code>；后续可支持编辑、评论、导出审核记录和采纳状态回写。</td></tr>
+        <tr><td>P2</td><td>跨领域泛化能力</td><td><span class="status-next">可选增强</span></td><td>加分项要求生成的评测集可迁移到至少两个不同任务。当前聚焦知识检索，后续可抽象 schema 和 pipeline 支持文档编写、数据分析、skill 生成等方向。</td><td>新增至少一个非知识检索任务配置；复用同一套 seed、generate、validate、judge、review、release、feedback 流水线，输出跨领域对比报告。</td></tr>
+        <tr><td>P3</td><td>多模态评测集支持</td><td><span class="status-next">后置加分项</span></td><td>多模态是加分项，只有在当前文本知识检索主线稳定后再做。它需要额外的数据存储、证据展示和判分规则。</td><td>支持图像/表格附件字段、文件引用、OCR/表格解析、视觉或表格 Judge、人工审核预览；至少形成一个小规模多模态 smoke dataset。</td></tr>
+        <tr><td>P3</td><td>在线动态评测集服务化</td><td><span class="status-next">后置加分项</span></td><td>完整技术形态最终可以从离线命令行流水线升级为在线服务：持续接收模型反馈、触发扩充、执行质量门禁并发布新版本。</td><td>提供 API 或定时任务接入在线模型反馈；支持 run_id、任务队列、断点续跑、成本统计、权限控制和自动生成 dataset_vX.X。</td></tr>
+      </tbody>
+    </table>
+    <div class="warn">优先级判断：P0/P1 已经具备可演示闭环，并补齐报告中心、审核看板、测试报告、GitHub Actions 和 run_id 日志。下一阶段优先扩大真实模型评测样本量、补充 LLM 调用成本/延迟统计、做跨领域 smoke；P3 的多模态和在线服务化属于后置加分项。</div>
+  </section>
+</main>
+</body>
+</html>

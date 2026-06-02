@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "安全完整性等级SIL，由每小时发生的危险失效概率来区分（SIL2为≥10－7至<10－6)。SIL (Safety integrity level)标准只适用于终端设备产品。单一的芯片或者元器件无法进行SIL标准的认证。所以客户在使用MAX14914或MAX14912等芯片进行系统设计时，最终需要确保终端系统通过SIL认证。"
+  }
+]

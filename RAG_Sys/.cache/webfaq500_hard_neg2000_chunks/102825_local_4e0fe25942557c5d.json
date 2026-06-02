@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "要将Ultralytics YOLO 模型与 Gradio 一起部署用于交互式对象检测演示，您可以按照 Gradio 集成页面上概述的步骤进行操作。Gradio 允许您为实时模型推理创建简单易用的网络界面，是以适合开发人员和终端用户的用户友好格式展示YOLO 模型功能的绝佳工具。通过解决这些常见问题，我们旨在改善用户体验，为Ultralytics 产品的强大功能提供有价值的见解。加入这些常见问题不仅可以增强文档的功能，还可以为Ultralytics 网站带来更多的有机流量。"
+  }
+]

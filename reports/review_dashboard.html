@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>EvalForge 人工审核看板</title>
+  <style>
+    body { font-family: Arial, "Microsoft YaHei", sans-serif; margin: 28px; color: #172033; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #d8e0ea; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <h1>EvalForge 人工审核看板</h1>
+  <p>summary: <code>{&quot;reviewed_cases&quot;: 5, &quot;stale_cases&quot;: 4}</code></p>
+  <table>
+    <thead><tr><th>case_id</th><th>review</th><th>judge</th><th>MBE</th><th>stale</th><th>question</th><th>answer</th><th>reason</th></tr></thead>
+    <tbody><tr><td>seed-001-llm-1</td><td>needs_manual_review</td><td>pass</td><td>balanced</td><td>stale_candidate</td><td>在构建半自动化评测集生产线时，哪些关键要素需要被明确写入任务规格文档？</td><td>评测对象、输入输出格式、任务类型、质量标准与拒绝条件等关键要素需要被明确写入任务规格文档。</td><td>[&quot;easy_case_saturated&quot;]</td></tr>
+<tr><td>seed-002-llm-1</td><td>approved</td><td>pass</td><td>balanced</td><td>stale_candidate</td><td>评测集生产线中种子用例、自动扩展和人工复核各自的主要作用是什么？</td><td>种子用例确保初始质量，自动扩展提高生产效率和覆盖率，人工复核消除系统错误和模糊表述。</td><td>[&quot;easy_case_saturated&quot;]</td></tr>
+<tr><td>seed-003-llm-1</td><td>approved</td><td>pass</td><td>balanced</td><td>stale_candidate</td><td>在项目开发中，版本更新文档的主要作用是什么？</td><td>版本更新文档用于记录代码变更、功能更新和技术调整，确保项目可追溯、可审计和可比较。</td><td>[&quot;easy_case_saturated&quot;]</td></tr>
+<tr><td>seed-004-llm-1</td><td>approved</td><td>pass</td><td>balanced</td><td>stale_candidate</td><td>在数据质量检查中，为什么需要确保每个样本的 case_id 是唯一的？</td><td>case_id 作为样本的唯一标识符，用于追踪样本变更、版本对比和人工审核，重复的 case_id 会导致数据覆盖、统计不准确和溯源困难。</td><td>[&quot;easy_case_saturated&quot;]</td></tr>
+<tr><td>seed-005-llm-1</td><td>approved</td><td>pass</td><td>balanced</td><td>active</td><td>在去重处理中，为什么要先移除问题模板前缀再生成指纹？</td><td>移除模板前缀可以消除形式差异，确保语义相同的问题能被正确识别为重复项。</td><td>[]</td></tr></tbody>
+  </table>
+</body>
+</html>

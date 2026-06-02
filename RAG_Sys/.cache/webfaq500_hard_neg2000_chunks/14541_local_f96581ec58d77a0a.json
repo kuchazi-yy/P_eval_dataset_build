@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "是的，當然。以下是將新 SSD 安裝到 Windows Server 電腦的步驟： 關閉 Windows Server 電腦。打開電腦機箱，將 SSD 收集到電腦。對於 SATA 或 SAS SSD，通過電源線和 SATA 線將其連接到電腦。對於 NVMe，找到 SSD 插槽，將 NVMe SSD 滑入並通過擰緊螺絲將其鎖定。重新啟動 Windows Server 並在磁碟管理中初始化電腦上的 SSD。然後，您可以使用它來克隆磁碟、遷移作業系統或在其上創建新分區來儲存檔案。"
+  }
+]

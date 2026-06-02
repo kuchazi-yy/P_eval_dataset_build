@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "Microsoft 保留分区 (MSR) 保留每个磁盘驱动器上的空间，以供操作系统软件以后使用。GPT 磁盘不允许隐藏扇区。以前使用隐藏扇区的软件组件现在为特定于组件的分区分配 MSR 部分。例如，将基本磁盘转换为动态磁盘将导致该磁盘上的 MSR 大小减小，而新创建的分区将包含动态磁盘数据库。MSR 的分区 GUID 为： DEFINE_GUID (PARTITION_MSFT_RESERVED_GUID, 0xE3C9E316L, 0x0B5C, 0x4DB8, 0x81, 0x7D, 0xF9, 0x2D, 0xF0, 0x02, 0x15, 0xAE)"
+  }
+]

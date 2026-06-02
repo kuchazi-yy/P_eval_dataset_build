@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAG 对比报告：Gold-only vs Hard-Negative 800</title>
+  <style>
+    :root { color-scheme: light; --bg: #f6f8fb; --paper: #ffffff; --text: #172033; --muted: #5d6b82; --line: #d9e1ec; --head: #eef4f8; --accent: #0f766e; --accent-soft: #e7f6f3; --warn: #92400e; --warn-soft: #fff7ed; --bad: #b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Arial, "Microsoft YaHei", sans-serif; line-height: 1.7; }
+    main { width: min(1240px, calc(100% - 32px)); margin: 30px auto 56px; }
+    .hero, section { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+    .hero { padding: 28px 30px; margin-bottom: 16px; }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.3; }
+    h2 { margin: 0 0 14px; font-size: 22px; }
+    p { margin: 8px 0; }
+    section { padding: 24px; margin-top: 16px; }
+    .muted { color: var(--muted); }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fbfdff; }
+    .metric strong { display: block; font-size: 24px; line-height: 1.2; }
+    .metric span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .down { color: var(--bad); } .ok { color: var(--accent); }
+    .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 14px; margin: 14px 0; }
+    .warn { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 12px 14px; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid var(--line); padding: 10px; vertical-align: top; text-align: left; word-break: break-word; }
+    th { background: var(--head); font-weight: 700; }
+    code { background: #eef2f7; border-radius: 4px; padding: 2px 5px; font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 0.92em; }
+    ul { margin: 8px 0 8px 22px; padding: 0; } li { margin: 4px 0; }
+    @media (max-width: 980px) { main { width: min(100% - 20px, 1240px); margin-top: 16px; } .hero, section { padding: 18px; } .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } table { table-layout: auto; font-size: 13px; } }
+    @media (max-width: 620px) { .summary-grid { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+<main>
+  <article class="hero">
+    <h1>RAG 对比报告：Gold-only vs Hard-Negative 800</h1>
+    <p class="muted">评测对象：同一批 200 条 WebFAQ 知识检索问题；对比 200 gold-only 知识库与 200 gold + 800 hard negative 增强知识库。</p>
+    <p>报告目标：验证加入 hard negative 后，RAG 检索系统是否仍能召回正确文档，以及正确文档排序是否受到干扰。</p>
+  </article>
+
+  <section>
+    <h2>一、核心结论</h2>
+    <div class="summary-grid">
+      <div class="metric"><strong>200</strong><span>评测样本数</span></div>
+      <div class="metric"><strong>200 + 800</strong><span>hard-neg800 知识库：gold docs + hard negatives</span></div>
+      <div class="metric"><strong class="ok">1.0000</strong><span>hard-neg800 Hit@3，正确文档仍全部进入 top-3</span></div>
+      <div class="metric"><strong class="down">-0.0133</strong><span>MRR@3 变化：0.9975 → 0.9842</span></div>
+    </div>
+    <div class="note">加入 800 条 hard negative 后，Hit@3 仍为 1.0000，说明系统仍能召回正确文档；MRR@3 从 0.9975 降到 0.9842，说明部分样本的正确文档排名下降，负例确实提高了排序难度。</div>
+  </section>
+
+  <section>
+    <h2>二、指标对比</h2>
+    <table>
+      <thead><tr><th>实验版本</th><th>知识库构成</th><th>样本数</th><th>Hit@3</th><th>MRR@3</th><th>结果文件</th></tr></thead>
+      <tbody>
+        <tr><td>gold-only</td><td>200 gold docs</td><td>200</td><td>1.0000</td><td>0.9975</td><td><code>MyData/webfaq_200_test_gold_top3_results.jsonl</code></td></tr>
+        <tr><td>hard-neg800</td><td>200 gold docs + 800 hard negatives</td><td>200</td><td>1.0000</td><td>0.9842</td><td><code>MyData/webfaq_200_test_hard_neg800_top3_results.jsonl</code></td></tr>
+        <tr><td>差异</td><td>-</td><td>+0</td><td>0.0000</td><td class="down">-0.0133</td><td>-</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三、正确文档排名分布</h2>
+    <table>
+      <thead><tr><th>正确文档排名</th><th>gold-only 样本数</th><th>hard-neg800 样本数</th><th>变化</th></tr></thead>
+      <tbody><tr><td>第 1 名</td><td>199</td><td>194</td><td>-5</td></tr>
+<tr><td>第 2 名</td><td>1</td><td>5</td><td>+4</td></tr>
+<tr><td>第 3 名</td><td>0</td><td>1</td><td>+1</td></tr>
+<tr><td>未命中</td><td>0</td><td>0</td><td>+0</td></tr></tbody>
+    </table>
+    <div class="warn">排名分布比 Hit@3 更能反映难度变化。Hit@3 没有下降，表示召回仍稳定；第 1 名数量下降或第 2/3 名数量上升，表示 hard negative 对排序产生干扰。</div>
+  </section>
+
+  <section>
+    <h2>四、排名发生变化的样本</h2>
+    <p class="muted">共 5 条样本的正确文档排名发生变化，其中 5 条属于排名下降或未命中。下表展示前 20 条。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg800 top3</th><th style="width:10%">召回细节</th></tr></thead>
+      <tbody><tr><td>1</td><td>88</td><td>52890</td><td>我可以免費獲得 Windows 10 專業版嗎？</td><td>[119483]</td><td>第 1 名</td><td>第 2 名</td><td>[119483, 53527, 94238]<br><span class="muted">gold-only</span></td><td>[11344, 119483, 15012]<br><span class="muted">hard-neg800</span></td><td>doc=11344 (negative/hard), emb=1, bm25=2, rrf=0.03252, rerank=1<br>doc=119483 (gold), emb=2, bm25=1, rrf=0.03252, rerank=2<br>doc=15012 (negative/hard), emb=4, bm25=12, rrf=0.02951, rerank=3</td></tr>
+<tr><td>2</td><td>111</td><td>68404</td><td>ChristianCafe的優惠券有效期是多久？</td><td>[34538]</td><td>第 1 名</td><td>第 3 名</td><td>[34538, 88906, 48801]<br><span class="muted">gold-only</span></td><td>[6191, 18246, 34538]<br><span class="muted">hard-neg800</span></td><td>doc=6191 (negative/hard), emb=3, bm25=14, rrf=0.02939, rerank=1<br>doc=18246 (negative/hard), emb=5, bm25=13, rrf=0.02908, rerank=2<br>doc=34538 (gold), emb=1, bm25=2, rrf=0.03252, rerank=3</td></tr>
+<tr><td>3</td><td>114</td><td>70668</td><td>为什么我的 ZSL 促销代码不起作用？</td><td>[48801]</td><td>第 1 名</td><td>第 2 名</td><td>[48801, 50107, 82724]<br><span class="muted">gold-only</span></td><td>[10504, 48801, 11003]<br><span class="muted">hard-neg800</span></td><td>doc=10504 (negative/hard), emb=4, bm25=2, rrf=0.03175, rerank=1<br>doc=48801 (gold), emb=1, bm25=1, rrf=0.03279, rerank=2<br>doc=11003 (negative/hard), emb=2, bm25=, rrf=0.01613, rerank=3</td></tr>
+<tr><td>4</td><td>158</td><td>107102</td><td>目前 iPhone 支援的最大充電功率是多少？</td><td>[54020]</td><td>第 1 名</td><td>第 2 名</td><td>[54020, 62155, 116903]<br><span class="muted">gold-only</span></td><td>[7475, 54020, 18243]<br><span class="muted">hard-neg800</span></td><td>doc=7475 (negative/hard), emb=2, bm25=5, rrf=0.03151, rerank=1<br>doc=54020 (gold), emb=1, bm25=, rrf=0.01639, rerank=2<br>doc=18243 (negative/hard), emb=3, bm25=, rrf=0.01587, rerank=3</td></tr>
+<tr><td>5</td><td>168</td><td>115719</td><td>天洋旅遊是否提供了2022黑色星期五（Black Friday）？</td><td>[4358]</td><td>第 1 名</td><td>第 2 名</td><td>[4358, 66710, 125712]<br><span class="muted">gold-only</span></td><td>[7385, 4358, 19501]<br><span class="muted">hard-neg800</span></td><td>doc=7385 (negative/hard), emb=8, bm25=14, rrf=0.02822, rerank=1<br>doc=4358 (gold), emb=1, bm25=3, rrf=0.03227, rerank=2<br>doc=19501 (negative/hard), emb=6, bm25=17, rrf=0.02814, rerank=3</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>五、hard negative 进入 top-3 的样本</h2>
+    <p class="muted">共 182 条样本的 top-3 中出现 hard negative 文档。它们是后续 badcase 分析和 hard negative 挖掘优化的重点。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg800 top3</th><th style="width:10%">进入 top-3 的负例</th></tr></thead>
+      <tbody><tr><td>1</td><td>2</td><td>746</td><td>什么是工作范围或SOW?</td><td>[100003]</td><td>第 1 名</td><td>第 1 名</td><td>[100003, 115242, 106063]<br><span class="muted">gold-only</span></td><td>[100003, 6529, 14643]<br><span class="muted">hard-neg800</span></td><td>6529, 14643</td></tr>
+<tr><td>2</td><td>3</td><td>1407</td><td>我可以把车运往海外吗?</td><td>[22182]</td><td>第 1 名</td><td>第 1 名</td><td>[22182, 66903, 77732]<br><span class="muted">gold-only</span></td><td>[22182, 66903, 6191]<br><span class="muted">hard-neg800</span></td><td>6191</td></tr>
+<tr><td>3</td><td>4</td><td>1566</td><td>谁是调解员并且如何成为一员？</td><td>[38224]</td><td>第 1 名</td><td>第 1 名</td><td>[38224, 8829, 36996]<br><span class="muted">gold-only</span></td><td>[38224, 8829, 1161]<br><span class="muted">hard-neg800</span></td><td>1161</td></tr>
+<tr><td>4</td><td>5</td><td>2619</td><td>登錄頁面是否適合所有類型的業務？</td><td>[84922]</td><td>第 1 名</td><td>第 1 名</td><td>[84922, 77632, 28205]<br><span class="muted">gold-only</span></td><td>[84922, 77632, 2733]<br><span class="muted">hard-neg800</span></td><td>2733</td></tr>
+<tr><td>5</td><td>6</td><td>4307</td><td>二胎房貸我該找銀行或融資公司申請？</td><td>[90081]</td><td>第 1 名</td><td>第 1 名</td><td>[90081, 10489, 87724]<br><span class="muted">gold-only</span></td><td>[90081, 14883, 16604]<br><span class="muted">hard-neg800</span></td><td>14883, 16604</td></tr>
+<tr><td>6</td><td>7</td><td>4598</td><td>我可以修改原始的汽车3D模型吗？</td><td>[89798]</td><td>第 1 名</td><td>第 1 名</td><td>[89798, 22182, 72296]<br><span class="muted">gold-only</span></td><td>[89798, 12985, 22182]<br><span class="muted">hard-neg800</span></td><td>12985</td></tr>
+<tr><td>7</td><td>8</td><td>5474</td><td>什么是 HV100？</td><td>[104344]</td><td>第 1 名</td><td>第 1 名</td><td>[104344, 54020, 40813]<br><span class="muted">gold-only</span></td><td>[104344, 4873, 1591]<br><span class="muted">hard-neg800</span></td><td>4873, 1591</td></tr>
+<tr><td>8</td><td>9</td><td>5778</td><td>每日5分鐘打破英文口說的恐懼</td><td>[111840]</td><td>第 1 名</td><td>第 1 名</td><td>[111840, 130649, 62155]<br><span class="muted">gold-only</span></td><td>[111840, 14463, 7465]<br><span class="muted">hard-neg800</span></td><td>14463, 7465</td></tr>
+<tr><td>9</td><td>10</td><td>6563</td><td>Arton Boutique Hotel位于哪里？</td><td>[56728]</td><td>第 1 名</td><td>第 1 名</td><td>[56728, 45800, 47255]<br><span class="muted">gold-only</span></td><td>[56728, 10786, 16451]<br><span class="muted">hard-neg800</span></td><td>10786, 16451</td></tr>
+<tr><td>10</td><td>11</td><td>7090</td><td>長灘島跟團旅遊費用一般在什麼範圍內？</td><td>[130571]</td><td>第 1 名</td><td>第 1 名</td><td>[130571, 24883, 107435]<br><span class="muted">gold-only</span></td><td>[130571, 17033, 5211]<br><span class="muted">hard-neg800</span></td><td>17033, 5211</td></tr>
+<tr><td>11</td><td>12</td><td>7131</td><td>重機、GOGORO電動車可以申請融資車貸增貸嗎？</td><td>[66903]</td><td>第 1 名</td><td>第 1 名</td><td>[66903, 90081, 77632]<br><span class="muted">gold-only</span></td><td>[66903, 16604, 90081]<br><span class="muted">hard-neg800</span></td><td>16604</td></tr>
+<tr><td>12</td><td>13</td><td>9664</td><td>運動後的NG食物有哪些？</td><td>[95343]</td><td>第 1 名</td><td>第 1 名</td><td>[95343, 56807, 62155]<br><span class="muted">gold-only</span></td><td>[95343, 8548, 7399]<br><span class="muted">hard-neg800</span></td><td>8548, 7399</td></tr>
+<tr><td>13</td><td>14</td><td>10110</td><td>ChatGPT 是哪家公司？</td><td>[106472]</td><td>第 1 名</td><td>第 1 名</td><td>[106472, 85257, 62155]<br><span class="muted">gold-only</span></td><td>[106472, 18300, 5844]<br><span class="muted">hard-neg800</span></td><td>18300, 5844</td></tr>
+<tr><td>14</td><td>15</td><td>10372</td><td>Q1
+在哪裡約定？可以約定幾個人？保費有差嗎？</td><td>[128797]</td><td>第 1 名</td><td>第 1 名</td><td>[128797, 8775, 8648]<br><span class="muted">gold-only</span></td><td>[128797, 18773, 4859]<br><span class="muted">hard-neg800</span></td><td>18773, 4859</td></tr>
+<tr><td>15</td><td>16</td><td>12160</td><td>拉琳金達溫泉度假村的員工可以使用哪些語言？</td><td>[26793]</td><td>第 1 名</td><td>第 1 名</td><td>[26793, 39693, 24883]<br><span class="muted">gold-only</span></td><td>[26793, 39693, 9948]<br><span class="muted">hard-neg800</span></td><td>9948</td></tr>
+<tr><td>16</td><td>17</td><td>12686</td><td>授權同意書：我是校內單位／教研人員，研究計畫結案須繳交「研發成果授權同意書/聲明書」，應會辦產創總中心</td><td>[52051]</td><td>第 1 名</td><td>第 1 名</td><td>[52051, 62155, 51716]<br><span class="muted">gold-only</span></td><td>[52051, 7399, 62155]<br><span class="muted">hard-neg800</span></td><td>7399</td></tr>
+<tr><td>17</td><td>18</td><td>12835</td><td>Clash for Android 是什么？</td><td>[35427]</td><td>第 1 名</td><td>第 1 名</td><td>[35427, 62155, 130649]<br><span class="muted">gold-only</span></td><td>[35427, 6370, 7673]<br><span class="muted">hard-neg800</span></td><td>6370, 7673</td></tr>
+<tr><td>18</td><td>20</td><td>13820</td><td>Remsons Industries Ltd的下一财报日是哪天？</td><td>[89666]</td><td>第 1 名</td><td>第 1 名</td><td>[89666, 30409, 58575]<br><span class="muted">gold-only</span></td><td>[89666, 30409, 14643]<br><span class="muted">hard-neg800</span></td><td>14643</td></tr>
+<tr><td>19</td><td>21</td><td>14383</td><td>GBPNZD是什么样的对？</td><td>[67657]</td><td>第 1 名</td><td>第 1 名</td><td>[67657, 8648, 130649]<br><span class="muted">gold-only</span></td><td>[67657, 2509, 12288]<br><span class="muted">hard-neg800</span></td><td>2509, 12288</td></tr>
+<tr><td>20</td><td>22</td><td>14893</td><td>Unique Hôtel &amp; Residence附近有哪些餐厅？</td><td>[95533]</td><td>第 1 名</td><td>第 1 名</td><td>[95533, 11103, 107435]<br><span class="muted">gold-only</span></td><td>[95533, 11023, 8178]<br><span class="muted">hard-neg800</span></td><td>11023, 8178</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>六、未命中样本</h2>
+    <p class="muted">hard-neg800 版本未命中样本数：0。</p>
+    <table>
+      <thead><tr><th style="width:4%">#</th><th style="width:7%">sample</th><th style="width:7%">query</th><th style="width:22%">问题</th><th style="width:10%">gold_doc_ids</th><th style="width:8%">原排名</th><th style="width:8%">加入负例后</th><th style="width:12%">gold-only top3</th><th style="width:12%">hard-neg800 top3</th><th style="width:10%">召回细节</th></tr></thead>
+      <tbody><tr><td colspan="10" class="muted">无样本。</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>七、可汇报结论与下一步</h2>
+    <ul>
+      <li>已构建更接近真实检索环境的增强知识库：200 条 gold 文档 + 800 条 hard negative 文档。</li>
+      <li>同一批 200 条评测问题在两个知识库版本上均保持 Hit@3 = 1.0000，说明基础召回能力稳定。</li>
+      <li>MRR@3 从 0.9975 下降到 0.9842，说明 hard negative 对排序质量产生可观测影响。</li>
+      <li>下一步建议做“RAG 自挖 hard negative”：从全量 PaDaS 中用当前检索系统挖掘高排名非 gold 文档，比字符相似 hard negative 更能暴露真实检索缺陷。</li>
+      <li>建议把排名下降样本和 hard negative 进入 top-3 的样本回流到 seed/candidate 生成流程，形成评测集自动更新闭环。</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

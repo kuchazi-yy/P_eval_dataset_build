@@ -1,0 +1,47 @@
+{
+  "stage": "P1-agent-model-compare",
+  "summary": {
+    "agents": 3,
+    "judged_cases": 5
+  },
+  "models": [
+    "Pro/deepseek-ai/DeepSeek-V3.2",
+    "Qwen/Qwen3-32B",
+    "ep-20260526173832-2vrr2"
+  ],
+  "rows": [
+    {
+      "agent": "judge-agent-1",
+      "model": "Pro/deepseek-ai/DeepSeek-V3.2",
+      "api_type": "chat_completions",
+      "judged_cases": 5,
+      "average_quality_score": 4,
+      "answer_correct_rate": 1.0,
+      "ambiguous_rate": 0.0,
+      "llm_count": 0,
+      "fallback_count": 5
+    },
+    {
+      "agent": "judge-agent-2",
+      "model": "Qwen/Qwen3-32B",
+      "api_type": "chat_completions",
+      "judged_cases": 5,
+      "average_quality_score": 4,
+      "answer_correct_rate": 1.0,
+      "ambiguous_rate": 0.0,
+      "llm_count": 0,
+      "fallback_count": 5
+    },
+    {
+      "agent": "judge-agent-3",
+      "model": "ep-20260526173832-2vrr2",
+      "api_type": "responses",
+      "judged_cases": 5,
+      "average_quality_score": 4,
+      "answer_correct_rate": 1.0,
+      "ambiguous_rate": 0.0,
+      "llm_count": 0,
+      "fallback_count": 5
+    }
+  ]
+}

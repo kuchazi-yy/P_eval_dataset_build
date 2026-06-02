@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EvalForge 功能说明</title>
+  <style>
+    body { margin: 0; background: #f6f8fb; color: #172033; font-family: Arial, "Microsoft YaHei", sans-serif; line-height: 1.7; }
+    main { width: min(1080px, calc(100% - 32px)); margin: 28px auto 52px; }
+    section, .hero { background: #fff; border: 1px solid #d8e0ea; border-radius: 8px; padding: 22px 24px; margin-top: 14px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    h2 { margin: 0 0 10px; font-size: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+    th, td { border: 1px solid #d8e0ea; padding: 9px; text-align: left; vertical-align: top; word-break: break-word; }
+    th { background: #eef4f8; }
+    code { background: #eef2f7; border-radius: 4px; padding: 2px 5px; font-family: Consolas, monospace; }
+    pre { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 14px; overflow-x: auto; }
+    .note { border-left: 4px solid #0f766e; background: #e7f6f3; padding: 10px 12px; }
+  </style>
+</head>
+<body>
+<main>
+  <article class="hero">
+    <h1>EvalForge 功能说明</h1>
+    <p>本文档说明当前可用的 P0/P1 功能、自动执行方式、参数来源，以及 500 gold docs + 2000 hard negatives 增强知识库的推荐执行链路。</p>
+  </article>
+
+  <section>
+    <h2>一、功能清单</h2>
+    <table>
+      <tr><th>功能</th><th>命令</th><th>输出</th></tr>
+      <tr><td>任务规格固化</td><td><code>python3 pipeline/runner.py write-spec</code></td><td><code>data/task_spec.json</code></td></tr>
+      <tr><td>多模型 Judge Agent 交叉标注</td><td><code>python3 pipeline/runner.py cross-judge --source filtered</code></td><td><code>reports/cross_judge_report.json</code></td></tr>
+      <tr><td>MBE 高估/低估分析</td><td><code>python3 pipeline/runner.py mbe-report</code></td><td><code>reports/mbe_report.json</code></td></tr>
+      <tr><td>失效检测与替换候选</td><td><code>python3 pipeline/runner.py stale</code></td><td><code>reports/stale_report.json</code></td></tr>
+      <tr><td>三模型 Judge 横评</td><td><code>python3 pipeline/runner.py agent-model-compare</code></td><td><code>reports/agent_model_compare.html</code></td></tr>
+      <tr><td>数据库 CRUD 复检</td><td><code>python3 pipeline/runner.py db-verify</code></td><td><code>reports/db_verify_report.json</code></td></tr>
+      <tr><td>CI smoke 回归</td><td><code>python3 pipeline/runner.py ci --no-llm --limit 5</code></td><td><code>reports/ci_report.json</code></td></tr>
+      <tr><td>CD 最小发布</td><td><code>python3 pipeline/runner.py cd --version v1.1</code></td><td><code>data/releases/v1.1/</code> 与 release notes</td></tr>
+      <tr><td>AI/人工与 RAG 多实验对比</td><td><code>python3 pipeline/runner.py compare-report</code></td><td><code>reports/multi_experiment_compare.html</code></td></tr>
+      <tr><td>Badcase 回流候选</td><td><code>python3 pipeline/runner.py feedback</code></td><td><code>data/feedback_candidates.jsonl</code></td></tr>
+      <tr><td>P0/P1 完成态总览</td><td><code>python3 pipeline/runner.py completion-report</code></td><td><code>reports/p0_p1_completion_report.json</code></td></tr>
+      <tr><td>500/2000 一键全流程</td><td><code>python3 pipeline/runner.py full-build --no-llm</code></td><td><code>reports/full_build_report.json</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>二、多模型交叉标注配置</h2>
+    <p>交叉标注读取顺序来自 <code>pipeline/env_config.py</code>：先读 <code>LLM_CHECK_MODEL_1/2/3</code>，如果这三个为空，再读 <code>LLM_CHECK_MODEL</code>，最后兜底到 <code>LLM_CHAT_MODEL</code>。</p>
+    <pre>LLM_BASE_URL='https://api.siliconflow.cn/v1'
+LLM_API_KEY=''
+LLM_CHAT_MODEL='Qwen/Qwen3-32B'
+
+LLM_CHECK_MODEL='Qwen/Qwen3-32B'
+LLM_CHECK_MODEL_1=''
+LLM_CHECK_MODEL_2=''
+LLM_CHECK_MODEL_3='ep-20260526173832-2vrr2'
+LLM_CHECK_BASE_URL_3='https://ark.cn-beijing.volces.com/api/v3'
+LLM_CHECK_API_KEY_3=''
+LLM_CHECK_API_TYPE_3='responses'</pre>
+    <div class="note">只配置 <code>LLM_CHECK_MODEL</code> 时，系统会自动复用为 3 个 Judge Agent。若某个 Judge 使用不同服务商，可配置 <code>LLM_CHECK_BASE_URL_1/2/3</code>、<code>LLM_CHECK_API_KEY_1/2/3</code> 和 <code>LLM_CHECK_API_TYPE_1/2/3</code>。没有可用 LLM API 时，可加 <code>--no-llm</code>，系统会使用规则 Judge fallback。</div>
+  </section>
+
+  <section>
+    <h2>三、自动执行方式</h2>
+    <p>当前系统不是常驻服务，不会自己监听目录自动运行。自动执行依赖外部触发器去调用命令行入口 <code>pipeline/runner.py</code> 和 <code>RAG_Sys/run_rag.py</code>。</p>
+    <table>
+      <tr><th>触发器</th><th>适用场景</th><th>建议命令</th></tr>
+      <tr><td>手动触发</td><td>本地调试、第一次完整构建</td><td><code>python3 pipeline/runner.py full-build --no-llm</code></td></tr>
+      <tr><td>计划任务</td><td>每日或每周自动回归</td><td><code>cron</code> / Windows 任务计划程序调用命令</td></tr>
+      <tr><td>GitHub Actions / GitLab CI</td><td>代码、Prompt、规则、数据变更后自动回归</td><td><code>python3 pipeline/runner.py ci --no-llm --limit 5</code></td></tr>
+      <tr><td>发布触发</td><td>人工复核结束、准备发布新数据集版本</td><td><code>python3 pipeline/runner.py cd --version v1.1</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>四、CI 与 CD 触发时机</h2>
+    <table>
+      <tr><th>流程</th><th>什么时候触发</th><th>作用</th></tr>
+      <tr><td>CI</td><td>修改 <code>pipeline/</code>、<code>RAG_Sys/</code>、Prompt、schema、Judge 规则、原始数据或候选样本后</td><td>检查代码、产物、交叉标注、数据库复检和质量门禁是否通过</td></tr>
+      <tr><td>CD</td><td>CI 通过、人工复核完成、准备发布正式评测集版本时</td><td>生成 release 数据、manifest、release notes 和对比报告</td></tr>
+    </table>
+    <div class="note">CI 解决“这次改动有没有把流水线改坏”，CD 解决“通过校验后如何交付新版本数据集”。</div>
+  </section>
+
+  <section>
+    <h2>五、人工如何操作</h2>
+    <p>本系统是半自动化生产线：程序负责生成、校验、评审、统计和回流；人工主要处理边界样本、争议样本、版本发布确认和下一轮扩充决策。</p>
+    <table>
+      <tr><th style="width: 16%">人工动作</th><th style="width: 30%">查看或修改的位置</th><th>具体操作</th></tr>
+      <tr><td>确认任务规格</td><td><code>data/task_spec.json</code></td><td>检查字段字典、难度定义、场景覆盖矩阵是否符合当前评测方向；如任务边界变化，先调整规格再生成样本。</td></tr>
+      <tr><td>抽样复核样本</td><td><code>data/reviewed_cases.jsonl</code>、<code>docs/review_log.md</code></td><td>运行 <code>python3 pipeline/runner.py review --sample-ratio 0.2 --reviewer 姓名</code> 后，人工重点检查 <code>needs_manual_review</code> 样本的问题、答案、证据和难度。</td></tr>
+      <tr><td>处理复核结论</td><td><code>review_status</code>、<code>notes</code></td><td>确认正确则改为 <code>approved</code>；需要修订则改为 <code>revised</code> 并同步修正问题/答案/证据；不可用则改为 <code>rejected</code> 并写明原因。</td></tr>
+      <tr><td>确认发布版本</td><td><code>data/releases/&lt;version&gt;/</code>、release notes</td><td>复核完成后运行 <code>python3 pipeline/runner.py release --version v1.1</code> 或 <code>python3 pipeline/runner.py cd --version v1.1</code>，只发布 <code>approved/revised</code> 样本。</td></tr>
+      <tr><td>处理模型争议</td><td><code>reports/cross_judge_report.json</code>、<code>reports/mbe_report.json</code></td><td>查看多模型分歧、MBE 高估/低估标签；对争议样本决定人工修订、淘汰、降难度或升难度。</td></tr>
+      <tr><td>处理回流候选</td><td><code>data/feedback_candidates.jsonl</code></td><td>查看 RAG 未命中、排序下降、stale case 和 MBE 偏差样本；选择可用样本进入下一轮 seed、candidate 或 hard negative 挖掘。</td></tr>
+    </table>
+    <div class="note">人工不需要逐条执行底层 RAG 命令；日常只需要围绕 <code>reviewed_cases.jsonl</code>、<code>cross_judge_report.json</code>、<code>mbe_report.json</code>、<code>feedback_candidates.jsonl</code> 和 release 目录做确认。</div>
+  </section>
+
+  <section>
+    <h2>六、推荐执行顺序</h2>
+    <p>推荐直接使用一键 full-build。它由 <code>scripts/full_build.py</code> 作为外部编排脚本，按顺序调用已有的 <code>RAG_Sys/run_rag.py</code>、<code>scripts/build_negative_corpus.py</code> 和 <code>pipeline/runner.py</code>，不会重复实现各模块逻辑。</p>
+    <pre># WSL
+cd /mnt/e/AI_study/ByteDance_EvalForge
+
+# 本地最稳启动方式：不调用 LLM，只验证完整流水线
+python3 pipeline/runner.py full-build --no-llm
+
+# 如果要打开多模型交叉标注的 LLM 调用，去掉 --no-llm
+python3 pipeline/runner.py full-build
+
+# 可调整交叉标注 smoke 样本数；默认 20
+python3 pipeline/runner.py full-build --no-llm --limit 20
+
+# Windows PowerShell
+cd E:\AI_study\ByteDance_EvalForge
+python pipeline\runner.py full-build --no-llm --limit 20</pre>
+    <div class="note">full-build 会依次完成：抽取 500 gold 数据集、构建 2000 hard negatives、构建两套索引、跑两组 benchmark、跑数据库 CRUD 复检、跑 CI smoke、重新执行 cross-judge、生成 MBE/stale/三模型横评/多实验对比/feedback/P0-P1 完成态报告。最终报告写入 <code>reports/full_build_report.json</code>。</div>
+  </section>
+
+  <section>
+    <h2>七、full-build 具体执行流程</h2>
+    <p><code>python3 pipeline/runner.py full-build</code> 的实际入口在 <code>pipeline/runner.py</code>。runner 收到 <code>full-build</code> 命令后，不在自身重复实现构建逻辑，而是调用外部编排脚本 <code>scripts/full_build.py</code>。该脚本按固定顺序启动子命令，并把每一步的命令、耗时、返回码、stdout/stderr 摘要写入 <code>reports/full_build_report.json</code>。</p>
+    <table>
+      <tr><th style="width: 8%">步骤</th><th style="width: 19%">阶段</th><th style="width: 29%">实际调用</th><th>输入</th><th>输出/作用</th></tr>
+      <tr><td>0</td><td>命令入口</td><td><code>pipeline/runner.py full-build</code></td><td>命令行参数：<code>--no-llm</code>、<code>--limit</code>、<code>--root</code></td><td>转调 <code>scripts/full_build.py</code>；<code>--limit</code> 会作为 cross-judge smoke 样本上限，默认 20，实际数量还受 <code>data/filtered_cases.jsonl</code> 当前条数限制。</td></tr>
+      <tr><td>1</td><td>抽取 500 条 gold 数据集</td><td><code>RAG_Sys/run_rag.py build-dataset</code></td><td><code>PaDaS/</code> 中的 corpus、queries、qrels；参数 <code>sample-size=500</code>、<code>seed=42</code>、<code>split=test</code></td><td>生成 <code>MyData/webfaq_500_test.jsonl</code>、CSV、500 条 gold corpus 子集和 manifest。</td></tr>
+      <tr><td>2</td><td>构建 2000 条负例</td><td><code>scripts/build_negative_corpus.py</code></td><td>全量 <code>PaDaS/corpus.jsonl</code>、500 gold corpus、500 test dataset</td><td>生成 <code>MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl</code> 和对应 manifest，形成 2500 篇增强知识库。</td></tr>
+      <tr><td>3</td><td>构建 gold-only 索引</td><td><code>RAG_Sys/run_rag.py build-index</code></td><td><code>MyData/webfaq_500_corpus_subset.jsonl</code></td><td>按 <code>chunk-size=640</code>、<code>overlap=0</code> 构建 <code>rag_webfaq500_gold.index/.npy/.sqlite</code>。</td></tr>
+      <tr><td>4</td><td>构建 hard-negative 索引</td><td><code>RAG_Sys/run_rag.py build-index</code></td><td><code>MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl</code></td><td>构建 <code>rag_webfaq500_hard_neg2000.index/.npy/.sqlite</code>，用于压力测试检索排序。</td></tr>
+      <tr><td>5</td><td>跑 gold-only benchmark</td><td><code>RAG_Sys/run_rag.py benchmark</code></td><td>500 test dataset + gold-only index/db</td><td>使用 <code>answer-mode=extractive</code>、<code>top-k=3</code>、<code>rrf-k=60</code> 输出 <code>webfaq_500_test_gold_top3_results.jsonl</code>。</td></tr>
+      <tr><td>6</td><td>跑 hard-negative benchmark</td><td><code>RAG_Sys/run_rag.py benchmark</code></td><td>500 test dataset + hard-negative index/db</td><td>输出 <code>webfaq_500_test_hard_neg2000_top3_results.jsonl</code>，后续 feedback 默认读取这个文件。</td></tr>
+      <tr><td>7</td><td>数据库 CRUD 复检</td><td><code>pipeline/runner.py db-verify</code></td><td><code>data/filtered_cases.jsonl</code> 或 seed 兜底数据</td><td>写入测试库 <code>data/evalforge_verify.sqlite</code>，验证 create、update、release、rollback、delete、audit_log，并输出 <code>reports/db_verify_report.json</code>。</td></tr>
+      <tr><td>8</td><td>CI smoke</td><td><code>pipeline/runner.py ci --no-llm --limit 5</code></td><td>代码、关键数据产物、filtered cases、RAG benchmark 结果</td><td>执行 py_compile、required_files、cross_judge_smoke、db_verify、quality_gate，输出 <code>reports/ci_report.json</code>。</td></tr>
+      <tr><td>9</td><td>多模型交叉标注</td><td><code>pipeline/runner.py cross-judge --source filtered</code></td><td><code>data/filtered_cases.jsonl</code>；样本数由 <code>--limit</code> 作为上限控制</td><td>生成最终 <code>reports/cross_judge_report.json</code>。加 <code>--no-llm</code> 时使用规则 fallback；不加时调用 <code>LLM_CHECK_MODEL_1/2/3</code>。</td></tr>
+      <tr><td>10</td><td>MBE 偏差分析</td><td><code>pipeline/runner.py mbe-report</code></td><td><code>reports/cross_judge_report.json</code></td><td>按 MBE 分数、难度和争议状态标记 <code>domain_overestimate</code>、<code>domain_underestimate</code>、<code>bias_review</code> 或 <code>balanced</code>。</td></tr>
+      <tr><td>11</td><td>失效检测</td><td><code>pipeline/runner.py stale</code></td><td><code>cross_judge_report.json</code> 与 <code>mbe_report.json</code></td><td>识别过易、低区分度或 MBE 高估样本，生成 stale cases 和 replacement candidates。</td></tr>
+      <tr><td>12</td><td>三模型横评</td><td><code>pipeline/runner.py agent-model-compare</code></td><td><code>reports/cross_judge_report.json</code></td><td>复用 <code>LLM_CHECK_MODEL_1/2/3</code> 的结果，输出每个 Judge Agent 的质量分、正确率、歧义率和 fallback 次数。</td></tr>
+      <tr><td>13</td><td>多实验对比</td><td><code>pipeline/runner.py compare-report</code></td><td>AI/人工候选、gold-only 与 hard-negative benchmark</td><td>生成 <code>reports/multi_experiment_compare.html</code>，用于展示样本生产漏斗和 RAG 指标对比。</td></tr>
+      <tr><td>14</td><td>Badcase 回流候选</td><td><code>pipeline/runner.py feedback</code></td><td>RAG 结果、cross-judge、MBE、stale 报告</td><td>把召回失败、排序下降、模型争议、MBE 偏差和 stale case 统一转为 <code>data/feedback_candidates.jsonl</code>。</td></tr>
+      <tr><td>15</td><td>P0/P1 完成态总览</td><td><code>pipeline/runner.py completion-report</code></td><td>P0/P1 所有报告和关键产物</td><td>输出 <code>reports/p0_p1_completion_report.json</code>，汇总 11 个 P0/P1 工作项完成状态和证据路径。</td></tr>
+    </table>
+    <div class="note">这条链路中，RAG 数据集构建、负例构建、索引构建、benchmark、数据库复检、CI、MBE、stale、横评汇总和 feedback 都不需要 LLM。只有 cross-judge 在不加 <code>--no-llm</code> 时会调用 LLM；如果只是本地稳定跑通，推荐使用 <code>python3 pipeline/runner.py full-build --no-llm</code>。</div>
+    <div class="note">如果某一步失败，full-build 会立即停止，并把已经执行过的步骤写入 <code>reports/full_build_report.json</code>。排查时先看报告里失败步骤的 <code>returncode</code>、<code>stdout_tail</code>、<code>stderr_tail</code>，再单独复制该步骤的子命令重跑。</div>
+  </section>
+
+  <section>
+    <h2>八、半自动化系统内部细粒度流程</h2>
+    <table>
+      <tr><th style="width: 18%">阶段</th><th style="width: 24%">内部模块</th><th>细粒度动作</th><th style="width: 22%">关键产物</th></tr>
+      <tr><td>任务规格</td><td><code>pipeline/task_spec.py</code></td><td>写入字段字典、场景覆盖矩阵、难度定义、判分标准和拒绝条件。</td><td><code>data/task_spec.json</code></td></tr>
+      <tr><td>样本生成</td><td><code>generator.py</code>、<code>llm_generator.py</code></td><td>从人工 seed 生成规则候选；可选调用 LLM 生成语义改写、难度增强和对抗边界样本。</td><td><code>candidate_cases*.jsonl</code></td></tr>
+      <tr><td>质量过滤</td><td><code>validator.py</code>、<code>quality_report.py</code></td><td>检查必填字段、重复问题、答案可判定性、证据完整性、问题长度和歧义风险。</td><td><code>filtered_cases.jsonl</code>、<code>quality_report.json</code></td></tr>
+      <tr><td>人工复核</td><td><code>reviewer.py</code>、<code>releaser.py</code></td><td>抽样标记 <code>needs_manual_review</code>，人工改为 approved/revised/rejected 后发布版本。</td><td><code>reviewed_cases.jsonl</code>、<code>data/releases/</code></td></tr>
+      <tr><td>检索验证</td><td><code>RAG_Sys/run_rag.py</code></td><td>构建 gold-only 和 hard-negative 索引，运行 top-k benchmark，记录召回、排序和答案抽取结果。</td><td><code>webfaq_500_test_*_results.jsonl</code></td></tr>
+      <tr><td>工程复检</td><td><code>db_verifier.py</code>、<code>ci_cd.py</code></td><td>数据库层验证 create/update/release/rollback/delete/audit_log；CI 检查语法、产物、交叉标注和质量门禁。</td><td><code>db_verify_report.json</code>、<code>ci_report.json</code></td></tr>
+      <tr><td>模型评审</td><td><code>cross_judge.py</code></td><td>三个 Judge Agent 对同一条样本输出同一组字段，再做多数投票、分歧检测和风险分层。</td><td><code>cross_judge_report.json</code></td></tr>
+      <tr><td>偏差与失效</td><td><code>mbe_report.py</code>、<code>stale_policy.py</code></td><td>识别领域高估、领域低估、争议样本和低区分度样本，生成 stale 与替换候选。</td><td><code>mbe_report.json</code>、<code>stale_report.json</code></td></tr>
+      <tr><td>回流扩充</td><td><code>badcase_feedback.py</code></td><td>合并 RAG 未命中、排序下降、Judge 争议、MBE 偏差和 stale 样本，作为下一轮扩充输入。</td><td><code>feedback_candidates.jsonl</code></td></tr>
+      <tr><td>完成态汇总</td><td><code>completion_report.py</code></td><td>检查 P0/P1 11 个工作项是否都有产物证据，生成完成率。</td><td><code>p0_p1_completion_report.json</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>九、分步调试命令</h2>
+    <pre>cd /mnt/e/AI_study/ByteDance_EvalForge
+
+python3 pipeline/runner.py write-spec
+python3 pipeline/runner.py cross-judge --source filtered --limit 10
+python3 pipeline/runner.py mbe-report
+python3 pipeline/runner.py stale
+python3 pipeline/runner.py agent-model-compare
+python3 pipeline/runner.py db-verify
+python3 pipeline/runner.py compare-report
+python3 pipeline/runner.py feedback
+python3 pipeline/runner.py ci --no-llm --limit 5
+python3 pipeline/runner.py completion-report</pre>
+  </section>
+
+  <section>
+    <h2>十、500 / 2000 手动构建链路</h2>
+    <p>如果目标是手动构建 <code>500 gold docs + 2000 hard negatives</code> 增强知识库，建议在 WSL 中从项目根目录逐步执行。前 6 步不依赖 LLM，只有交叉标注在不加 <code>--no-llm</code> 时会调用 LLM。</p>
+    <table>
+      <tr><th>gold docs</th><th>hard negatives</th><th>比例</th><th>适用情况</th></tr>
+      <tr><td>500</td><td>500</td><td>1:1</td><td>太简单，只适合 smoke test。</td></tr>
+      <tr><td>500</td><td>1000</td><td>1:2</td><td>稳妥 baseline，指标通常变化不大。</td></tr>
+      <tr><td>500</td><td>2000</td><td>1:4</td><td>当前推荐配置，能体现干扰文档影响，但不会把检索任务压得太失真。</td></tr>
+      <tr><td>500</td><td>3000</td><td>1:6</td><td>较难，适合后期压力测试。</td></tr>
+      <tr><td>500</td><td>5000</td><td>1:10</td><td>偏重，当前版本不建议优先使用。</td></tr>
+    </table>
+    <div class="note">推荐使用 <code>500 gold docs + 2000 hard negatives</code>，延续此前 <code>200 gold + 800 hard negatives</code> 的 1:4 实验口径，方便汇报“在相同负例增强比例下，从 200 条扩展到 500 条后的检索稳定性和排序鲁棒性”。如果 Hit@3 仍为 1.0、MRR 仍接近 0.99，再升级到 3000 hard negatives。</div>
+    <pre>cd /mnt/e/AI_study/ByteDance_EvalForge
+
+# 1. 抽取 500 条 gold 数据集
+python3 RAG_Sys/run_rag.py build-dataset \
+  --source-dir PaDaS \
+  --output-dir MyData \
+  --sample-size 500 \
+  --seed 42 \
+  --split test
+
+# 预期生成：
+# MyData/webfaq_500_test.jsonl
+# MyData/webfaq_500_test.csv
+# MyData/webfaq_500_corpus_subset.jsonl
+# MyData/webfaq_500_test_manifest.json
+
+# 2. 构建 500 gold + 2000 hard negatives
+python3 scripts/build_negative_corpus.py \
+  --full-corpus PaDaS/corpus.jsonl \
+  --gold-corpus MyData/webfaq_500_corpus_subset.jsonl \
+  --dataset MyData/webfaq_500_test.jsonl \
+  --output MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl \
+  --manifest MyData/webfaq_500_corpus_with_2000_hard_negatives_manifest.json \
+  --negative-count 2000 \
+  --mode hard \
+  --candidate-pool-size 80 \
+  --seed 42
+
+# 3. 构建 gold-only RAG 索引
+python3 RAG_Sys/run_rag.py build-index \
+  --corpus MyData/webfaq_500_corpus_subset.jsonl \
+  --index MyData/rag_webfaq500_gold.index \
+  --db MyData/rag_webfaq500_gold.sqlite \
+  --chunk-mode local \
+  --chunk-size 640 \
+  --overlap 0 \
+  --chunk-cache-dir RAG_Sys/.cache/webfaq500_gold_chunks \
+  --embedding-cache-dir RAG_Sys/.cache/webfaq500_gold_embeddings \
+  --force-rebuild
+
+# 4. 构建 hard-negative RAG 索引
+python3 RAG_Sys/run_rag.py build-index \
+  --corpus MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl \
+  --index MyData/rag_webfaq500_hard_neg2000.index \
+  --db MyData/rag_webfaq500_hard_neg2000.sqlite \
+  --chunk-mode local \
+  --chunk-size 640 \
+  --overlap 0 \
+  --chunk-cache-dir RAG_Sys/.cache/webfaq500_hard_neg2000_chunks \
+  --embedding-cache-dir RAG_Sys/.cache/webfaq500_hard_neg2000_embeddings \
+  --force-rebuild
+
+# 5. 跑 gold-only benchmark
+python3 RAG_Sys/run_rag.py benchmark \
+  --corpus MyData/webfaq_500_corpus_subset.jsonl \
+  --dataset MyData/webfaq_500_test.jsonl \
+  --index MyData/rag_webfaq500_gold.index \
+  --db MyData/rag_webfaq500_gold.sqlite \
+  --chunk-mode local \
+  --answer-mode extractive \
+  --top-k 3 \
+  --rrf-k 60 \
+  --output MyData/webfaq_500_test_gold_top3_results.jsonl
+
+# 6. 跑 hard-negative benchmark
+python3 RAG_Sys/run_rag.py benchmark \
+  --corpus MyData/webfaq_500_corpus_with_2000_hard_negatives.jsonl \
+  --dataset MyData/webfaq_500_test.jsonl \
+  --index MyData/rag_webfaq500_hard_neg2000.index \
+  --db MyData/rag_webfaq500_hard_neg2000.sqlite \
+  --chunk-mode local \
+  --answer-mode extractive \
+  --top-k 3 \
+  --rrf-k 60 \
+  --output MyData/webfaq_500_test_hard_neg2000_top3_results.jsonl
+
+# 7. 跑多模型交叉标注 smoke：调用 LLM
+python3 pipeline/runner.py cross-judge \
+  --source filtered \
+  --limit 20
+
+# 7. 本地验证流程：不调用 LLM
+python3 pipeline/runner.py cross-judge \
+  --source filtered \
+  --no-llm \
+  --limit 20
+
+# 8. 跑数据库 CRUD 复检
+python3 pipeline/runner.py db-verify
+
+# 9. 跑 CI smoke
+python3 pipeline/runner.py ci \
+  --no-llm \
+  --limit 5
+
+# 10. 生成 Badcase 回流候选
+python3 pipeline/runner.py feedback</pre>
+    <div class="note">LLM 只会用于未加 <code>--no-llm</code> 的 cross-judge 交叉标注，模型配置读取 <code>.env.example</code> / <code>.env</code> 中的 <code>LLM_CHECK_MODEL</code>、<code>LLM_CHECK_MODEL_1</code>、<code>LLM_CHECK_MODEL_2</code>、<code>LLM_CHECK_MODEL_3</code>。当前 <code>feedback</code> 默认读取 <code>MyData/webfaq_500_test_hard_neg2000_top3_results.jsonl</code>。真正的一键入口是 <code>python3 pipeline/runner.py full-build --no-llm</code>，内部由 <code>scripts/full_build.py</code> 按顺序调用这些命令。</div>
+  </section>
+
+  <section>
+    <h2>十一、交叉标注执行方式</h2>
+    <p><code>cross-judge</code> 不是一次性把全部样本塞给 LLM，而是逐条样本、逐个 Judge Agent 调用。调用次数约等于 <code>样本数 × Judge Agent 数量</code>。</p>
+    <pre>python3 pipeline/runner.py cross-judge --source filtered --limit 20
+
+20 条样本 × 3 个 Judge Agent = 60 次 LLM 请求</pre>
+    <p>当前实现会对每条样本输出同一组字段：<code>answer_correct</code>、<code>ambiguous</code>、<code>category</code>、<code>difficulty</code>、<code>quality_score</code>、<code>reason</code>，再做多数投票和分歧检测。</p>
+  </section>
+
+  <section>
+    <h2>十二、汇报口径</h2>
+    <table>
+      <tr><th>指标</th><th>含义</th></tr>
+      <tr><td>多模型一致率</td><td>多个 Judge Agent 对同一字段判断一致的比例。</td></tr>
+      <tr><td>争议样本率</td><td>多模型判断不一致、需要人工复核的比例。</td></tr>
+      <tr><td>数据库断言通过率</td><td>新增、修改、发布、回滚、删除是否真实写入测试数据库。</td></tr>
+      <tr><td>CI 通过率</td><td>语法检查、产物检查、交叉标注、数据库复检和质量门禁是否通过。</td></tr>
+      <tr><td>发布转化率</td><td>candidate 最终进入正式 release 的比例。</td></tr>
+      <tr><td>Badcase 回流数</td><td>进入下一轮生成或修复流程的样本数量。</td></tr>
+      <tr><td>MBE 高估/低估比例</td><td>判断样本是否导致当前领域能力被高估或低估，用于反向调整样本难度。</td></tr>
+      <tr><td>stale / replacement 数量</td><td>识别已过易、低区分度或需替换的样本数量。</td></tr>
+      <tr><td>P0/P1 完成率</td><td><code>p0_p1_completion_report.json</code> 中 11 个工作项的完成比例。</td></tr>
+      <tr><td>RAG Hit@K / MRR</td><td>增强知识库下正确文档能否被召回，以及排序是否下降。</td></tr>
+    </table>
+  </section>
+</main>
+</body>
+</html>

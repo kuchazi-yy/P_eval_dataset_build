@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "(1) 完成 DEEBOT 的網路設定後，開啟 App 並前往「設定」>「智慧清掃設定」>「AIVI 3D」以停用。(2) AIVI 3D Smart Detection 功能停用後，DEEBOT 在清掃時不會避開低矮物體或偵測低於 2–6 cm 的階梯。當 DEEBOT 在清掃時遇到障礙物，將會減速並以慢速輕輕碰撞障礙物，然後使用 DTOF 感應器避開與機器人差不多高度的障礙物。更新時間2022/03/08"
+  }
+]

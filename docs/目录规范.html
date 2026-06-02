@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>EvalForge 目录规范</title>
+  <style>
+    body{font-family:Arial,"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;line-height:1.75;color:#172033}
+    table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #d9e1ec;padding:8px;text-align:left;vertical-align:top}th{background:#f1f5f9}
+    code{background:#eef2f7;padding:2px 5px;border-radius:4px}
+  </style>
+</head>
+<body>
+  <h1>EvalForge 目录规范</h1>
+  <table>
+    <tr><th>路径</th><th>用途</th></tr>
+    <tr><td><code>PaDaS/</code></td><td>WebFAQ 原始数据。</td></tr>
+    <tr><td><code>MyData/</code></td><td>抽样评测集、知识库子集、负例增强知识库、RAG 向量、SQLite 元数据、benchmark 结果。</td></tr>
+    <tr><td><code>RAG_Sys/</code></td><td>RAG 原型系统：切片、embedding、向量召回、rerank、answer、benchmark。</td></tr>
+    <tr><td><code>pipeline/</code></td><td>评测集生产线：生成、校验、审核、发布、judge、报告。</td></tr>
+    <tr><td><code>reports/</code></td><td>质量、judge、badcase、agent-report 等输出。</td></tr>
+    <tr><td><code>docs/</code></td><td>项目需求、流程、原型、版本说明。</td></tr>
+  </table>
+
+  <h2>关键产物</h2>
+  <table>
+    <tr><th>文件</th><th>说明</th></tr>
+    <tr><td><code>MyData/webfaq_200_test.jsonl</code></td><td>200 条评测题。</td></tr>
+    <tr><td><code>MyData/webfaq_200_corpus_subset.jsonl</code></td><td>RAG gold-only 知识库子集。</td></tr>
+    <tr><td><code>MyData/webfaq_200_corpus_with_800_random_negatives.jsonl</code></td><td>200 gold docs + 800 random negatives 的增强知识库。</td></tr>
+    <tr><td><code>MyData/webfaq_200_corpus_with_800_random_negatives_manifest.json</code></td><td>负例增强知识库的构造参数和数量统计。</td></tr>
+    <tr><td><code>MyData/rag_webfaq200.npy</code></td><td>chunk 向量矩阵。</td></tr>
+    <tr><td><code>MyData/rag_webfaq200.sqlite</code></td><td>chunk 元数据。</td></tr>
+    <tr><td><code>MyData/webfaq_200_test_llmrag_results.jsonl</code></td><td>benchmark 结果。</td></tr>
+  </table>
+</body>
+</html>

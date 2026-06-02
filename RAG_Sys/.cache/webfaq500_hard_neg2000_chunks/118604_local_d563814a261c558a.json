@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "过期请款 授权请求在下列情况下自动过期： 除 Cartes Bancaires 外，对于所有主要的全球银行卡网络，自付款获得授权之日起 28 天后。对于 Cartes Bancaires，自付款获得授权之日起 12 天。过期请款： 是最终状态，无法重新请款。显示一个特定的错误代码“Capture rejected by card scheme: raw error message from the scheme (capture expired)（卡组拒绝请款：来自卡组的原始错误消息（请款已过期））”。"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "chunk_index": 0,
+    "semantic_title": "local-rule",
+    "chunk_text": "曾几何时，Web 服务器上的每个 SSL 证书都有一个专用 IP 是一项强制性要求。由于一种称为服务器名称指示 (SNI) 的技术，情况不再如此。您的托管平台必须特别支持 SNI。您可以在此 u003ca href=u0022https://www.ssl.com/article/sni-virtual-hosting-for-https/u0022 target=u0022_blanku0022 rel=u0022noreferrer noopeneru0022u003eSSL.com 文章 u003c/au003e 中找到有关 SNI 的更多信息。"
+  }
+]
