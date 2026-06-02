@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.py[cod]
+*.json
+*.sqlite
+*.index
+*.csv
+*.db
+*.npy
+RAG_Sys/.cache/
+reports/
+output/

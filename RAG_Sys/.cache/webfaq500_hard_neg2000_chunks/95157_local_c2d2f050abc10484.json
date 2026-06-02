@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "MAX79356 的UDP Header CheckSum计算方法和标准的UDP协议中的计算方法类似。唯一的区别是，CheckSum计算所用的数据仅包含伪头和udp头，不包含UDP数据。"
-  }
-]

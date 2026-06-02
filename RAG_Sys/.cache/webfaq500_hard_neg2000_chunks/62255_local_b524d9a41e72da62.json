@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "可以。只要說「Alexa，關閉 [揚聲器名稱]」，或「Hey Google，關閉 [揚聲器名稱]」（若相容的 Google 裝置亦位於相同網路）。此動作將停止播放任何內容，關閉燈條上的所有指示燈，並停止藍牙裝置的連接。若啟用，Amazon Alexa 在待機模式下仍會聆聽語音指令。"
-  }
-]

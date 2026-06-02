@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "Amazon CodeGuru Reviewer 整合了來自三個來源的規則 (1) CodeGuru Reviewer 規則是該服務不可或缺的一部分，旨在使用機器學習和自動推理來分析程式碼的程式碼品質和安全問題，(2) Bandit (一種開源程式碼分析工具，設計用於尋找 Python 程式碼中的安全問題) 的受管版本，整合至 CodeGuru Reviewer 並且 (3) CodeGuru Reviewer中還整合了 Infer 的託管版本，這是一種旨在發現 Java 程式碼中的並發性和其他問題的開源程式碼分析工具。CodeGuru Reviewer 使用所有來源的規則分析您的程式碼 (適用於程式設計語言)，並具有簡單的定價，其中包括執行的所有分析。"
-  }
-]

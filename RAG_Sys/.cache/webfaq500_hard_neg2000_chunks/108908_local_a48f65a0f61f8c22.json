@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "虚假信号是指 MA 发出买入或卖出信号，但价格并未按照预测方向运行。为了避免，交易者应该： 将 MA 与其他指标（RSI、MACD）结合起来。使用信号滤波器。严格的风险管理，止损止盈。"
-  }
-]

@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "在Android设备上，Telegram缓存文件通常存储在内部存储的 Android/data/org.telegram.messenger/cache 目录中。你可以通过任何文件管理器应用访问此路径以查看和管理缓存文件。"
-  }
-]

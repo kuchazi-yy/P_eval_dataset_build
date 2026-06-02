@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "XAPK是一種標準的壓縮格式，其中包含了Android應用捆綁包或安裝包(.apk)、OBB、cache asserts和其他資料檔案，以確保應用下載到Android並成功運行。Google Play Store對應用文件大小有限制，因此對於超過100MB的應用，開發者可以使用XAPK檔案格式，讓用戶在Android上下載APK文件時不會損壞。"
-  }
-]

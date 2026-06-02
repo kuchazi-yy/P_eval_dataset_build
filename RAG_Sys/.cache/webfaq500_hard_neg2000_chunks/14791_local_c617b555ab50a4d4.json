@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "Exchange、SQL Server、Dynamics CRM、SharePoint 和 Lync 等较新版本的产品都是基于 .NET Framework 4.6.2。.NET Framework 4.6.2 和更高版本是在 .NET Framework 4、4.5、4.5.1、4.5.2、4.6 和 4.6.1 基础上的可兼容就地更新。这意味着，在 .NET 运行时从 .NET Framework 4、4.5、4.5.1、4.5.2、4.6 或 4.6.1 更新到更高版本时，使用 .NET Framework 4.5.2 生成的应用程序（如 Exchange）无需任何更改即可继续运行。即便如此，我们还是建议客户通过先在生产前环境中将 .NET 运行时更新到 .NET 4.6.2 或更高版本而验证其部署，然后再将新版本引入生产环境。"
-  }
-]

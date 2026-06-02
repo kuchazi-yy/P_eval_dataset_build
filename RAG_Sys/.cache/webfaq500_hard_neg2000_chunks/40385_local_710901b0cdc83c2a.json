@@ -1,7 +1,0 @@
-[
-  {
-    "chunk_index": 0,
-    "semantic_title": "local-rule",
-    "chunk_text": "要解决此问题，在地址0x412设置usxgmii_link_timer位[14]=1，以加快自动协商过程以进行模拟。此更改设置usxgmii_link_timer=0x4000，这是此寄存器 （0.05ms） 中最快的链接计时器值。"
-  }
-]
